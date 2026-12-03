@@ -6,7 +6,7 @@ enum CreateFormMode: String, CaseIterable, Identifiable {
     case task, goal
     var id: String { rawValue }
     var title: String { self == .task ? L10n.s("新建任务") : L10n.s("新建目标") }
-    var segmentTitle: String { self == .task ? L10n.s("任务") : L10n.s("目标") }
+    var segmentTitle: String { self == .task ? L10n.s("任务") : L10n.s("createSheet.segment.goal") }
 }
 
 enum CreateSheetEntry: Equatable {
