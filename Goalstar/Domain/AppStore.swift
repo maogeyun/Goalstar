@@ -24,7 +24,9 @@ final class AppStore: ObservableObject {
     @Published var selectedFocusGoalID: UUID?
     @Published var dataPeriod: DataPeriod = .week
     @Published var widgetGuideDismissed: Bool = AppConstants.sharedDefaults.bool(forKey: AppConstants.widgetGuideDismissedKey)
-    @Published var userName: String = L10n.s("朋友")
+    @Published var userName: String = DefaultDisplayName.canonical
+
+    var displayUserName: String { DefaultDisplayName.resolved(userName) }
     @Published var activeFocusTaskTitle: String?
     @Published var selectedGoalID: UUID?
     @Published var showGoalDetail = false
@@ -193,14 +195,15 @@ final class AppStore: ObservableObject {
     func updateUserName(_ name: String, context: ModelContext) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        let stored = DefaultDisplayName.storageValue(for: trimmed)
         let profiles = (try? context.fetch(FetchDescriptor<UserProfile>())) ?? []
         if let profile = profiles.first {
-            profile.displayName = trimmed
+            profile.displayName = stored
             profile.updatedAt = Date()
         } else {
-            context.insert(UserProfile(displayName: trimmed))
+            context.insert(UserProfile(displayName: stored))
         }
-        userName = trimmed
+        userName = stored
         saveContext(context)
     }
 

@@ -100,7 +100,7 @@ struct ProfileView: View {
                         )
                         .frame(width: 64, height: 64)
                         .overlay(
-                            Text(String(store.userName.prefix(1)))
+                            Text(String(store.displayUserName.prefix(1)))
                                 .font(GSFont.bold(24))
                                 .foregroundStyle(.white)
                         )
@@ -113,7 +113,7 @@ struct ProfileView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        Text(store.userName)
+                        Text(store.displayUserName)
                             .font(GSFont.semibold(GSFont.hero))
                             .foregroundStyle(GSColor.textPrimary)
                         CategoryTag(
@@ -258,7 +258,7 @@ private struct EditProfileSheet: View {
                     Button(L10n.s("取消")) { dismiss() }
                 }
             }
-            .onAppear { name = store.userName }
+            .onAppear { name = store.displayUserName }
         }
     }
 }

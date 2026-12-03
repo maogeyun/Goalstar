@@ -39,13 +39,36 @@ enum GoalMeasure: String, Codable, CaseIterable {
     }
 }
 
+enum DefaultDisplayName {
+    static let canonical = "朋友"
+    static let builtIns: Set<String> = ["朋友", "Friend", "友達", "友だち"]
+
+    static var localized: String { L10n.s("朋友") }
+
+    static func resolved(_ stored: String) -> String {
+        let trimmed = stored.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || builtIns.contains(trimmed) {
+            return localized
+        }
+        return trimmed
+    }
+
+    static func storageValue(for edited: String) -> String {
+        let trimmed = edited.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || builtIns.contains(trimmed) {
+            return canonical
+        }
+        return trimmed
+    }
+}
+
 @Model
 final class UserProfile {
     var id: UUID
     var displayName: String
     var updatedAt: Date
 
-    init(displayName: String = L10n.s("朋友")) {
+    init(displayName: String = DefaultDisplayName.canonical) {
         self.id = UUID()
         self.displayName = displayName
         self.updatedAt = Date()

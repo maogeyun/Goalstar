@@ -2825,7 +2825,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "目標星図"
+            "value": "目標の星図"
           }
         }
       }
@@ -8184,7 +8184,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "友だち"
+            "value": "友達"
           }
         }
       }
@@ -10002,6 +10002,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "プレビュー"
+          }
+        }
+      }
+    },
+    "%@，%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，%@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@、%@"
           }
         }
       }

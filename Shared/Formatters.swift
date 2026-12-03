@@ -26,6 +26,10 @@ enum GSFormat {
         }
     }
 
+    static func greetingLine(name: String, for date: Date = Date()) -> String {
+        L10n.f("%@，%@", greeting(for: date), name)
+    }
+
     static func dateLine(_ date: Date = Date()) -> String {
         let language = AppLanguagePreference.current
         let f = DateFormatter()

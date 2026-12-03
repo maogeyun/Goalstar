@@ -58,7 +58,7 @@ struct TodayView: View {
                         TodayPageSkeleton()
                     } else {
                         GreetingBar(
-                            title: "\(GSFormat.greeting())，\(store.userName)",
+                            title: GSFormat.greetingLine(name: store.displayUserName),
                             subtitle: GSFormat.dateLine()
                         )
 
