@@ -29,6 +29,11 @@ struct GoalstarApp: App {
         let tabBar = UITabBar.appearance()
         tabBar.tintColor = UIColor(GSColor.brandDeep)
         tabBar.unselectedItemTintColor = UIColor(Color(hex: 0x1A1A1A))
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-skipSplash") {
+            _showSplash = State(initialValue: false)
+        }
+        #endif
     }
 
     var body: some Scene {
@@ -63,8 +68,18 @@ struct GoalstarApp: App {
                 store.loadProfile(context: container.mainContext)
                 store.startStoreKit()
                 store.refreshReminderBodies(context: container.mainContext)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
+                let finishLaunch: () -> Void = {
                     showSplash = false
+                    #if DEBUG
+                    if ProcessInfo.processInfo.arguments.contains("-openCreateGoal") {
+                        store.openCreateSheet(mode: .goal)
+                    }
+                    #endif
+                }
+                if showSplash {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.9, execute: finishLaunch)
+                } else {
+                    DispatchQueue.main.async(execute: finishLaunch)
                 }
             }
         }

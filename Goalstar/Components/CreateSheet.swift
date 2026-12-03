@@ -1,5 +1,8 @@
 import SwiftUI
 import SwiftData
+#if DEBUG
+import UIKit
+#endif
 
 private enum GoalCreatePhase {
     case editing
@@ -51,6 +54,7 @@ struct CreateSheet: View {
     @State private var activePaywall: ProPaywallContext?
     @State private var showRegenWall = false
     @FocusState private var oneLinerFocused: Bool
+    @FocusState private var titleFocused: Bool
 
     private var goalPresets: [(String, String, String)] {
         [
@@ -427,6 +431,7 @@ struct CreateSheet: View {
                 DetailFieldLabel(text: L10n.s("目标名称"))
                 TextField(L10n.s("例如：系统学习英语"), text: $title)
                     .textFieldStyle(GSTextFieldStyle())
+                    .focused($titleFocused)
                     .onChange(of: title) { _, _ in titleError = nil }
             }
 
@@ -507,7 +512,26 @@ struct CreateSheet: View {
         clampTaskDatesToSelectedMilestone()
         if mode == .goal && store.createSheetEntry == .oneLiner && GoalstarFeatureFlags.showsOnDeviceGoalDraftEntry {
             oneLinerFocused = true
+        } else {
+            titleFocused = false
+            oneLinerFocused = false
         }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-openCreateGoal") {
+            titleFocused = false
+            oneLinerFocused = false
+            DispatchQueue.main.async {
+                titleFocused = false
+                oneLinerFocused = false
+                UIApplication.shared.sendAction(
+                    #selector(UIResponder.resignFirstResponder),
+                    to: nil,
+                    from: nil,
+                    for: nil
+                )
+            }
+        }
+        #endif
     }
 
     private func requestMode(_ newMode: CreateFormMode) {

@@ -539,8 +539,9 @@ struct InsetStatBlock: View {
             Text(label)
                 .font(GSFont.semibold(GSFont.sm))
                 .foregroundStyle(GSColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(GSSpacing.md)
         .background(GSColor.bgTertiary)
         .clipShape(RoundedRectangle(cornerRadius: GSRadius.control, style: .continuous))

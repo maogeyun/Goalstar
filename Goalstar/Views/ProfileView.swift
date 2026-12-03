@@ -141,11 +141,12 @@ struct ProfileView: View {
     private var achievementCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeader(title: L10n.s("我的成就"))
-            HStack(spacing: GSSpacing.sm) {
+            HStack(alignment: .top, spacing: GSSpacing.sm) {
                 InsetStatBlock(value: L10n.f("%d 个", goals.filter(\.isCompleted).count), label: L10n.s("已完成目标"))
                 InsetStatBlock(value: GSFormat.minutesLabel(totalFocus), label: L10n.s("总专注"))
                 InsetStatBlock(value: L10n.f("%d 个", tasks.filter(\.isCompleted).count), label: L10n.s("完成任务"))
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .gsCard(radius: GSRadius.panel, padding: 16)
     }

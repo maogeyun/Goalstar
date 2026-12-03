@@ -167,11 +167,12 @@ struct GoalsView: View {
                     .font(GSFont.semibold(GSFont.base))
                     .foregroundStyle(GSColor.textSecondary)
             }
-            HStack(spacing: GSSpacing.sm) {
+            HStack(alignment: .top, spacing: GSSpacing.sm) {
                 InsetStatBlock(value: "\(active.count)", label: L10n.s("进行中"))
                 InsetStatBlock(value: "\(completed.count)", label: L10n.s("已归档"))
                 InsetStatBlock(value: "\(goals.count)", label: L10n.s("全部"))
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .gsCard(radius: GSRadius.panel, padding: 16)
     }
