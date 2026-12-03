@@ -38,7 +38,6 @@ struct CreateSheet: View {
     @State private var phase: GoalCreatePhase = .editing
     @State private var draft = GoalDraftDTO.empty
     @State private var draftBaseline = GoalDraftDTO.empty
-    @State private var aiAvailable = false
     @State private var confirmNotice: String?
     @State private var confirmLimitMessage: String?
     @State private var isRegenerating = false
@@ -156,13 +155,14 @@ struct CreateSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, GSSpacing.page)
             .padding(.top, 8)
-            .padding(.bottom, 32)
+            .padding(.bottom, 16)
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     @ViewBuilder
     private var goalSegment: some View {
-        if aiAvailable {
+        if GoalstarFeatureFlags.showsOnDeviceGoalDraftEntry {
             GoalAISection(
                 prompt: $prompt,
                 chips: $chips,
@@ -178,38 +178,8 @@ struct CreateSheet: View {
                 goalForm
             }
         } else {
-            unavailableBanner
-            GoalAISection(
-                prompt: $prompt,
-                chips: $chips,
-                presentation: .unavailable,
-                focused: $oneLinerFocused,
-                onGenerate: {},
-                onCancel: {}
-            )
-            manualDivider
             goalForm
         }
-    }
-
-    private var unavailableBanner: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L10n.s("本机 AI 暂不可用"))
-                .font(GSFont.semibold(GSFont.lg))
-                .foregroundStyle(GSColor.textPrimary)
-            Text(L10n.s("可选用分语种模板，或直接手动填写。语言切换不受影响。"))
-                .font(GSFont.regular(GSFont.md))
-                .foregroundStyle(GSColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(GSColor.warningLight)
-        .overlay(
-            RoundedRectangle(cornerRadius: GSRadius.card, style: .continuous)
-                .stroke(GSColor.warning, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: GSRadius.card, style: .continuous))
     }
 
     private var mutedGoalSummary: some View {
@@ -449,6 +419,7 @@ struct CreateSheet: View {
                             }
                         }
                     }
+                    .padding(.trailing, 12)
                 }
             }
 
@@ -534,13 +505,7 @@ struct CreateSheet: View {
         taskEndDate = day
         syncMilestoneSelection(for: selectedGoalID)
         clampTaskDatesToSelectedMilestone()
-        aiAvailable = OnDeviceModelAvailability.isReady
-        #if GOALSTAR_TEMPLATE_DRAFT_ENTRY
-        if GoalstarTemplateDraftHook.isEnabled {
-            aiAvailable = true
-        }
-        #endif
-        if mode == .goal && store.createSheetEntry == .oneLiner && aiAvailable {
+        if mode == .goal && store.createSheetEntry == .oneLiner && GoalstarFeatureFlags.showsOnDeviceGoalDraftEntry {
             oneLinerFocused = true
         }
     }

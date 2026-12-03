@@ -125,6 +125,7 @@ struct DatePickerFormRow: View {
             picker
                 .labelsHidden()
                 .tint(GSColor.brand)
+                .environment(\.locale, AppLanguagePreference.current.locale)
                 .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, 12)
@@ -401,7 +402,7 @@ struct GoalCardView: View {
 
             if !compact {
                 HStack {
-                    Text("第 \(goal.currentDay) / \(goal.totalDays) 天")
+                    Text(L10n.f("第 %d / %d 天", goal.currentDay, goal.totalDays))
                         .font(GSFont.semibold(GSFont.md))
                         .foregroundStyle(GSColor.textSecondary)
                     Spacer()

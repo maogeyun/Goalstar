@@ -62,6 +62,7 @@
 		AA1100000000000000000012 /* AppLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100000000000000000001 /* AppLanguage.swift */; };
 		AA1100000000000000000013 /* AppLanguageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100000000000000000002 /* AppLanguageStore.swift */; };
 		AA1100000000000000000014 /* GoalstarAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100000000000000000003 /* GoalstarAnalytics.swift */; };
+		AA1100000000000000000031 /* GoalstarFeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100000000000000000030 /* GoalstarFeatureFlags.swift */; };
 		AA1100000000000000000015 /* GoalDraftDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100000000000000000004 /* GoalDraftDTO.swift */; };
 		AA1100000000000000000016 /* GoalDraftTemplates.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100000000000000000005 /* GoalDraftTemplates.swift */; };
 		AA1100000000000000000017 /* OnDeviceGoalDraftGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1100000000000000000006 /* OnDeviceGoalDraftGenerator.swift */; };
@@ -103,6 +104,7 @@
 		AA1100000000000000000001 /* AppLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLanguage.swift; sourceTree = "<group>"; };
 		AA1100000000000000000002 /* AppLanguageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLanguageStore.swift; sourceTree = "<group>"; };
 		AA1100000000000000000003 /* GoalstarAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalstarAnalytics.swift; sourceTree = "<group>"; };
+		AA1100000000000000000030 /* GoalstarFeatureFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalstarFeatureFlags.swift; sourceTree = "<group>"; };
 		AA1100000000000000000004 /* GoalDraftDTO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalDraftDTO.swift; sourceTree = "<group>"; };
 		AA1100000000000000000005 /* GoalDraftTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalDraftTemplates.swift; sourceTree = "<group>"; };
 		AA1100000000000000000006 /* OnDeviceGoalDraftGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceGoalDraftGenerator.swift; sourceTree = "<group>"; };
@@ -299,6 +301,7 @@
 			children = (
 				9C824F97923ECCAD1A820A63 /* AppStore.swift */,
 				AA1100000000000000000003 /* GoalstarAnalytics.swift */,
+				AA1100000000000000000030 /* GoalstarFeatureFlags.swift */,
 				B9DC1CAE68200E42AA1B5601 /* ProEntitlement.swift */,
 			);
 			path = Domain;
@@ -444,6 +447,7 @@
 				AA1100000000000000000015 /* GoalDraftDTO.swift in Sources */,
 				AA1100000000000000000016 /* GoalDraftTemplates.swift in Sources */,
 				AA1100000000000000000014 /* GoalstarAnalytics.swift in Sources */,
+				AA1100000000000000000031 /* GoalstarFeatureFlags.swift in Sources */,
 				AA110000000000000000001A /* GoalTaskSegmentedControl.swift in Sources */,
 				AA110000000000000000001C /* LanguageSettingsView.swift in Sources */,
 				AA1100000000000000000017 /* OnDeviceGoalDraftGenerator.swift in Sources */,

@@ -37,6 +37,7 @@ struct GoalstarApp: App {
                 RootTabView()
                     .environmentObject(store)
                     .environmentObject(languageStore)
+                    .environment(\.locale, languageStore.language.locale)
                     .id(languageStore.language)
                     .modelContainer(container)
                     .preferredColorScheme(.light)
@@ -123,6 +124,7 @@ struct RootTabView: View {
     @Query(filter: #Predicate<Goal> { !$0.isCompleted }, sort: \Goal.createdAt)
     private var goals: [Goal]
     @Query(sort: \TaskItem.sortOrder) private var tasks: [TaskItem]
+    @State private var createSheetDetent: PresentationDetent = .large
 
     var body: some View {
         rootTabView
@@ -159,7 +161,8 @@ struct RootTabView: View {
         }) {
             CreateSheet()
                 .environmentObject(store)
-                .presentationDetents([.large, .medium])
+                .presentationDetents([.medium, .large], selection: $createSheetDetent)
+                .onAppear { createSheetDetent = .large }
         }
         .sheet(isPresented: $store.showProPaywall) {
             ProPaywallSheet()

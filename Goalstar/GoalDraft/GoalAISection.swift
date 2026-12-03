@@ -170,6 +170,7 @@ struct SelectableCapsuleChip: View {
                 .font(GSFont.semibold(GSFont.base))
                 .foregroundStyle(selected ? Color.white : GSColor.textPrimary)
                 .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .frame(minHeight: 32)

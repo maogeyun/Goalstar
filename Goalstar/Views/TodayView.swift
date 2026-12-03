@@ -128,19 +128,22 @@ struct TodayView: View {
     // MARK: - States
 
     private var emptyNoGoals: some View {
-        EmptyStateCard(
+        let showOneLiner = GoalstarFeatureFlags.showsOnDeviceGoalDraftEntry
+        return EmptyStateCard(
             icon: .star,
             title: L10n.s("还没有目标"),
             message: L10n.s("创建第一个目标，开始绘制你的星图"),
-            actionTitle: L10n.s("一句话创建目标"),
-            secondaryActionTitle: L10n.s("创建我的第一个目标"),
-            secondaryAction: {
-                store.openCreateSheet(mode: .goal, entry: .standard)
-            },
-            action: {
-                store.openCreateSheet(mode: .goal, entry: .oneLiner)
-            }
-        )
+            actionTitle: showOneLiner ? L10n.s("一句话创建目标") : L10n.s("创建我的第一个目标"),
+            secondaryActionTitle: showOneLiner ? L10n.s("创建我的第一个目标") : nil,
+            secondaryAction: showOneLiner
+                ? { store.openCreateSheet(mode: .goal, entry: .standard) }
+                : nil
+        ) {
+            store.openCreateSheet(
+                mode: .goal,
+                entry: showOneLiner ? .oneLiner : .standard
+            )
+        }
         .padding(.top, 80)
     }
 
