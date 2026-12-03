@@ -160,8 +160,9 @@ struct TodayView: View {
                 message: L10n.s("为目标添加今日任务，开始推进"),
                 actionTitle: L10n.s("添加今日任务"),
                 action: {
-                store.openCreateSheet(mode: .task)
-            }
+                    store.openCreateSheet(mode: .task)
+                }
+            )
         }
     }
 

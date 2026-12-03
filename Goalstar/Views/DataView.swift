@@ -81,8 +81,9 @@ struct DataView: View {
                                 message: L10n.s("去今日完成第一件事，数据会在这里生长。"),
                                 actionTitle: L10n.s("去今日"),
                                 action: {
-                                store.selectedTab = .today
-                            }
+                                    store.selectedTab = .today
+                                }
+                            )
                         } else {
                             metricsGrid
                             reviewCard

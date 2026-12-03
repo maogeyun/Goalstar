@@ -152,8 +152,9 @@ struct GoalsView: View {
             message: L10n.s("创建目标后，今日任务会更有方向"),
             actionTitle: L10n.s("创建目标"),
             action: {
-            store.openCreateSheet(mode: .goal)
-        }
+                store.openCreateSheet(mode: .goal)
+            }
+        )
         .padding(.top, 40)
     }
 

@@ -935,11 +935,12 @@ struct TomorrowPreviewSheet: View {
                         message: L10n.s("今晚可以先规划明天的三件事"),
                         actionTitle: L10n.s("添加任务"),
                         action: {
-                        let cal = Calendar.current
-                        let tomorrow = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: Date())) ?? Date()
-                        dismiss()
-                        store.openCreateSheetAfterDismiss(scheduledDate: tomorrow)
-                    }
+                            let cal = Calendar.current
+                            let tomorrow = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: Date())) ?? Date()
+                            dismiss()
+                            store.openCreateSheetAfterDismiss(scheduledDate: tomorrow)
+                        }
+                    )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView {

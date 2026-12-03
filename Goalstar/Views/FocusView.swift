@@ -142,10 +142,11 @@ struct FocusView: View {
             title: L10n.s("还没有目标"),
             message: L10n.s("可以先自由专注，建议稍后再创建目标以便复盘。"),
             actionTitle: L10n.s("去创建目标"),
-            compact: true
-        ) {
-            store.openCreateSheet(mode: .goal)
-        }
+            compact: true,
+            action: {
+                store.openCreateSheet(mode: .goal)
+            }
+        )
     }
 
     private var timerCard: some View {
