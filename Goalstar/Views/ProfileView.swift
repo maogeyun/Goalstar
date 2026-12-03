@@ -51,13 +51,13 @@ struct ProfileView: View {
                     .environmentObject(store)
             case .theme:
                 ProfileInfoSheet(
-                    title: "主题切换",
-                    message: "当前为浅色模式，与设计稿一致。深色模式将在后续版本推出。"
+                    title: L10n.s("主题切换"),
+                    message: L10n.s("当前为浅色模式，与设计稿一致。深色模式将在后续版本推出。")
                 )
             case .storage:
                 ProfileInfoSheet(
-                    title: "数据存储",
-                    message: "目标、任务与专注记录保存在本机。卸载 App 后数据不会自动恢复。"
+                    title: L10n.s("数据存储"),
+                    message: L10n.s("目标、任务与专注记录保存在本机。卸载 App 后数据不会自动恢复。")
                 )
             case .about:
                 ProfileAboutSheet(version: appVersion) {
@@ -171,7 +171,7 @@ struct ProfileView: View {
                 activeSheet = .storage
             }
             #if DEBUG
-            menuRow(icon: .circleX, title: "切换 Pro（调试）", trailing: store.isPro ? "开" : "关") {
+            menuRow(icon: .circleX, title: L10n.s("切换 Pro（调试）"), trailing: store.isPro ? L10n.s("开") : L10n.s("关")) {
                 store.setProMock(!store.isPro)
             }
             #endif
@@ -235,27 +235,27 @@ private struct EditProfileSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 16) {
-                Text("显示名称")
+                Text(L10n.s("显示名称"))
                     .font(GSFont.semibold(GSFont.md))
                     .foregroundStyle(GSColor.textSecondary)
-                TextField("输入昵称", text: $name)
+                TextField(L10n.s("输入昵称"), text: $name)
                     .textFieldStyle(GSTextFieldStyle())
-                Text("昵称仅保存在本机。")
+                Text(L10n.s("昵称仅保存在本机。"))
                     .font(GSFont.semibold(GSFont.sm))
                     .foregroundStyle(GSColor.textSecondary)
                 Spacer()
-                PrimaryButton(title: "保存") {
+                PrimaryButton(title: L10n.s("保存")) {
                     store.updateUserName(name, context: context)
                     dismiss()
                 }
             }
             .padding(16)
             .background(PageBackground())
-            .navigationTitle("编辑资料")
+            .navigationTitle(L10n.s("编辑资料"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button(L10n.s("取消")) { dismiss() }
                 }
             }
             .onAppear { name = store.userName }
@@ -280,9 +280,9 @@ private struct ProfileRemindersSheet: View {
 
                     Toggle(isOn: $tasksEnabled) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("今日任务提醒")
+                            Text(L10n.s("今日任务提醒"))
                                 .font(GSFont.semibold(GSFont.xl))
-                            Text("每天提醒未完成的今日三件事")
+                            Text(L10n.s("每天提醒未完成的今日三件事"))
                                 .font(GSFont.semibold(GSFont.md))
                                 .foregroundStyle(GSColor.textSecondary)
                         }
@@ -293,7 +293,7 @@ private struct ProfileRemindersSheet: View {
 
                     if tasksEnabled {
                         DatePickerFormRow(
-                            title: "提醒时间",
+                            title: L10n.s("提醒时间"),
                             selection: $taskTime,
                             components: .hourAndMinute
                         )
@@ -301,10 +301,10 @@ private struct ProfileRemindersSheet: View {
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("本地通知")
+                        Text(L10n.s("本地通知"))
                             .font(GSFont.semibold(GSFont.xl))
                             .foregroundStyle(GSColor.textPrimary)
-                        Text("任务提醒在此设置。锁屏小组件请到「我的 → 锁屏待办」。")
+                        Text(L10n.s("任务提醒在此设置。锁屏小组件请到「我的 → 锁屏待办」。"))
                             .font(GSFont.semibold(GSFont.md))
                             .foregroundStyle(GSColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -315,11 +315,11 @@ private struct ProfileRemindersSheet: View {
                 .padding(16)
             }
             .background(PageBackground())
-            .navigationTitle("提醒设置")
+            .navigationTitle(L10n.s("提醒设置"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") {
+                    Button(L10n.s("完成")) {
                         saveAndReschedule()
                         dismiss()
                     }
@@ -340,7 +340,7 @@ private struct ProfileRemindersSheet: View {
                 .font(GSFont.semibold(GSFont.md))
                 .foregroundStyle(GSColor.textSecondary)
             if authStatus == .notDetermined {
-                PrimaryButton(title: "开启通知权限") {
+                PrimaryButton(title: L10n.s("开启通知权限")) {
                     Task {
                         let ok = await NotificationScheduler.requestAuthorization()
                         authStatus = await NotificationScheduler.authorizationStatus()
@@ -353,7 +353,7 @@ private struct ProfileRemindersSheet: View {
                         UIApplication.shared.open(url)
                     }
                 } label: {
-                    Text("前往系统设置")
+                    Text(L10n.s("前往系统设置"))
                         .font(GSFont.semibold(GSFont.base))
                         .foregroundStyle(GSColor.brand)
                 }
@@ -365,17 +365,17 @@ private struct ProfileRemindersSheet: View {
 
     private var authTitle: String {
         switch authStatus {
-        case .authorized, .provisional, .ephemeral: return "通知权限已开启"
-        case .denied: return "通知权限已关闭"
-        default: return "需要通知权限"
+        case .authorized, .provisional, .ephemeral: return L10n.s("通知权限已开启")
+        case .denied: return L10n.s("通知权限已关闭")
+        default: return L10n.s("需要通知权限")
         }
     }
 
     private var authSubtitle: String {
         switch authStatus {
-        case .authorized, .provisional, .ephemeral: return "将按你设定的时间发送本地提醒"
-        case .denied: return "请在系统设置中允许 Goalstar 发送通知"
-        default: return "开启后可接收任务的每日提醒"
+        case .authorized, .provisional, .ephemeral: return L10n.s("将按你设定的时间发送本地提醒")
+        case .denied: return L10n.s("请在系统设置中允许 Goalstar 发送通知")
+        default: return L10n.s("开启后可接收任务的每日提醒")
         }
     }
 
@@ -417,7 +417,7 @@ private struct ProfileInfoSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { dismiss() }
+                    Button(L10n.s("关闭")) { dismiss() }
                 }
             }
         }
@@ -446,14 +446,14 @@ private struct ProfileAboutSheet: View {
                         .font(GSFont.semibold(GSFont.md))
                         .foregroundStyle(GSColor.textSecondary)
                 }
-                Text("把每一天画进自己的星图。Goalstar 帮助你管理目标、今日三件事与专注时刻。")
+                Text(L10n.s("把每一天画进自己的星图。Goalstar 帮助你管理目标、今日三件事与专注时刻。"))
                     .font(GSFont.semibold(GSFont.lg))
                     .foregroundStyle(GSColor.textSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 8)
 
                 Button(action: onPrivacy) {
-                    Text("查看隐私政策")
+                    Text(L10n.s("查看隐私政策"))
                         .font(GSFont.semibold(GSFont.lg))
                         .foregroundStyle(GSColor.brand)
                         .frame(maxWidth: .infinity)
@@ -472,11 +472,11 @@ private struct ProfileAboutSheet: View {
             }
             .padding(20)
             .background(PageBackground())
-            .navigationTitle("关于")
+            .navigationTitle(L10n.s("关于"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { dismiss() }
+                    Button(L10n.s("关闭")) { dismiss() }
                 }
             }
         }
@@ -492,12 +492,12 @@ struct ProfilePrivacySheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     privacySection(L10n.s("数据存储"), L10n.s("目标、任务、专注记录与昵称仅保存在本机（SwiftData）。我们不通过 iCloud / CloudKit 同步内容，也不运营自有服务器存储你的数据。卸载后本机数据可能丢失。"))
                     privacySection(L10n.s("本机草稿"), L10n.s("一句话生成草稿在设备上完成（Apple 端侧模型或本地模板），不会上传到云端，也不会为此建立账号。"))
-                    privacySection("网络与追踪", "本 App 不收集个人身份信息用于广告，不使用第三方追踪 SDK。")
-                    privacySection("App 内购买", "Goalstar Pro 为一次买断，当前权益为无限进行中目标。付款由 Apple 处理，本 App 不收集银行卡或 Apple ID 支付信息。购买记录由 Apple 账户保存，可在本机恢复。")
-                    privacySection("通知", "本地通知仅在设备上调度，用于任务提醒，不会上传到我们的服务器。")
-                    privacySection("UserDefaults / App Group", "用于保存提醒开关、锁屏引导偏好等本地设置，并与本机 Widget 共享（可用时）。")
-                    privacySection("联系方式", "如有隐私相关问题，请通过 App Store 产品页开发者联系方式与我们沟通。")
-                    Text("最后更新：2026 年 9 月 2 日")
+                    privacySection(L10n.s("网络与追踪"), L10n.s("本 App 不收集个人身份信息用于广告，不使用第三方追踪 SDK。"))
+                    privacySection(L10n.s("App 内购买"), L10n.s("Goalstar Pro 为一次买断，当前权益为无限进行中目标。付款由 Apple 处理，本 App 不收集银行卡或 Apple ID 支付信息。购买记录由 Apple 账户保存，可在本机恢复。"))
+                    privacySection(L10n.s("通知"), L10n.s("本地通知仅在设备上调度，用于任务提醒，不会上传到我们的服务器。"))
+                    privacySection("UserDefaults / App Group", L10n.s("用于保存提醒开关、锁屏引导偏好等本地设置，并与本机 Widget 共享（可用时）。"))
+                    privacySection(L10n.s("联系方式"), L10n.s("如有隐私相关问题，请通过 App Store 产品页开发者联系方式与我们沟通。"))
+                    Text(L10n.s("最后更新：2026 年 9 月 2 日"))
                         .font(GSFont.semibold(GSFont.sm))
                         .foregroundStyle(GSColor.textSecondary)
                         .padding(.top, 8)
@@ -505,11 +505,11 @@ struct ProfilePrivacySheet: View {
                 .padding(16)
             }
             .background(PageBackground())
-            .navigationTitle("隐私政策")
+            .navigationTitle(L10n.s("隐私政策"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { dismiss() }
+                    Button(L10n.s("关闭")) { dismiss() }
                 }
             }
         }

@@ -4,10 +4,10 @@ import SwiftData
 import WidgetKit
 
 struct ToggleTaskIntent: AppIntent {
-    static var title: LocalizedStringResource = "切换任务完成状态"
-    static var description = IntentDescription("在锁屏 Widget 中勾选或取消今日任务")
+    static var title: LocalizedStringResource = LocalizedStringResource(stringLiteral: L10n.s("切换任务完成状态"))
+    static var description = IntentDescription(L10n.s("在锁屏 Widget 中勾选或取消今日任务"))
 
-    @Parameter(title: "任务 ID")
+    @Parameter(title: LocalizedStringResource(stringLiteral: L10n.s("任务 ID")))
     var taskID: String
 
     init() {}

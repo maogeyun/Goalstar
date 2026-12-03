@@ -24,7 +24,7 @@ final class AppStore: ObservableObject {
     @Published var selectedFocusGoalID: UUID?
     @Published var dataPeriod: DataPeriod = .week
     @Published var widgetGuideDismissed: Bool = AppConstants.sharedDefaults.bool(forKey: AppConstants.widgetGuideDismissedKey)
-    @Published var userName: String = "朋友"
+    @Published var userName: String = L10n.s("朋友")
     @Published var activeFocusTaskTitle: String?
     @Published var selectedGoalID: UUID?
     @Published var showGoalDetail = false
@@ -74,7 +74,7 @@ final class AppStore: ObservableObject {
         migrateLegacyTaskFields(context: context)
         loadProStatus()
         if AppConstants.sharedDefaults.bool(forKey: AppConstants.storeBackupNoticeKey) {
-            lastSaveError = "本地数据已备份并重建。若发现数据异常，请检查 App Group 目录中的备份文件。"
+            lastSaveError = L10n.s("本地数据已备份并重建。若发现数据异常，请检查 App Group 目录中的备份文件。")
             AppConstants.sharedDefaults.set(false, forKey: AppConstants.storeBackupNoticeKey)
         }
     }
@@ -606,11 +606,11 @@ final class AppStore: ObservableObject {
         let s = cal.startOfDay(for: start)
         let e = cal.startOfDay(for: end)
         if e < s {
-            return "结束日期不能早于开始日期"
+            return L10n.s("结束日期不能早于开始日期")
         }
         guard let range = milestone?.dateRange else { return nil }
         if s < range.lowerBound || e > range.upperBound {
-            return "任务日期需在关联阶段的时间范围内"
+            return L10n.s("任务日期需在关联阶段的时间范围内")
         }
         return nil
     }

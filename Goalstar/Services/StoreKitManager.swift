@@ -65,7 +65,7 @@ final class StoreKitManager {
             await loadProduct()
         }
         guard let product else {
-            return .failed("暂时无法获取商品信息，请稍后重试")
+            return .failed(L10n.s("暂时无法获取商品信息，请稍后重试"))
         }
         isPurchasing = true
         defer { isPurchasing = false }
@@ -76,13 +76,13 @@ final class StoreKitManager {
                 let transaction = try checkVerified(verification)
                 await transaction.finish()
                 await refreshEntitlements()
-                return hasLifetimePro ? .success : .failed("购买已完成，但未检测到 Pro 权益")
+                return hasLifetimePro ? .success : .failed(L10n.s("购买已完成，但未检测到 Pro 权益"))
             case .userCancelled:
                 return .cancelled
             case .pending:
                 return .pending
             @unknown default:
-                return .failed("未知的购买结果")
+                return .failed(L10n.s("未知的购买结果"))
             }
         } catch {
             return .failed(readableMessage(for: error))

@@ -50,18 +50,18 @@ enum NotificationScheduler {
                 id: taskReminderID,
                 hour: taskHour,
                 minute: taskMinute,
-                title: "今日星图提醒",
+                title: L10n.s("今日星图提醒"),
                 body: pendingTaskCount > 0
-                    ? "今日还有 \(pendingTaskCount) 件事待完成，继续点亮星图吧"
-                    : "查看今日三件事，开始绘制你的星图"
+                    ? L10n.f("今日还有 %d 件事待完成，继续点亮星图吧", pendingTaskCount)
+                    : L10n.s("查看今日三件事，开始绘制你的星图")
             )
         }
     }
 
     static func notifyFocusCompleted(minutes: Int, goalName: String?) {
         let content = UNMutableNotificationContent()
-        content.title = "专注完成"
-        content.body = goalName.map { "已为「\($0)」投入 \(minutes) 分钟" } ?? "本轮专注 \(minutes) 分钟，很棒！"
+        content.title = L10n.s("专注完成")
+        content.body = goalName.map { L10n.f("已为「%@」投入 %d 分钟", $0, minutes) } ?? L10n.f("本轮专注 %d 分钟，很棒！", minutes)
         content.sound = .default
         let request = UNNotificationRequest(
             identifier: "goalstar.focus.\(UUID().uuidString)",

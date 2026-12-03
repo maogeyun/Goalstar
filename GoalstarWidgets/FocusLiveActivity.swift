@@ -37,7 +37,7 @@ struct FocusLiveActivity: Widget {
                                 .lineLimit(1)
                         }
                         HStack(spacing: 8) {
-                            Text(context.state.isRunning ? "专注中" : "已暂停")
+                            Text(context.state.isRunning ? L10n.s("专注中") : L10n.s("已暂停"))
                                 .font(.caption2)
                                 .foregroundStyle(Color(hex: 0x4F46E5))
                             Spacer(minLength: 0)
@@ -95,7 +95,7 @@ struct FocusLiveActivity: Widget {
                         .foregroundStyle(Color(hex: 0x64748B))
                         .lineLimit(1)
                 }
-                Text(context.state.isRunning ? "专注中" : "已暂停")
+                Text(context.state.isRunning ? L10n.s("专注中") : L10n.s("已暂停"))
                     .font(.caption)
                     .foregroundStyle(Color(hex: 0x4F46E5))
             }
@@ -111,7 +111,7 @@ struct FocusLiveActivity: Widget {
         HStack(spacing: 12) {
             if isRunning {
                 Button(intent: PauseFocusIntent()) {
-                    Label("暂停", systemImage: "pause.fill")
+                    Label(L10n.s("暂停"), systemImage: "pause.fill")
                         .labelStyle(.iconOnly)
                         .font(.system(size: 15, weight: .semibold))
                         .frame(minWidth: 44, minHeight: 44)
@@ -119,7 +119,7 @@ struct FocusLiveActivity: Widget {
                 }
             } else {
                 Button(intent: ResumeFocusIntent()) {
-                    Label("继续", systemImage: "play.fill")
+                    Label(L10n.s("继续"), systemImage: "play.fill")
                         .labelStyle(.iconOnly)
                         .font(.system(size: 15, weight: .semibold))
                         .frame(minWidth: 44, minHeight: 44)
@@ -128,7 +128,7 @@ struct FocusLiveActivity: Widget {
             }
 
             Button(intent: EndFocusIntent()) {
-                Label("结束", systemImage: "stop.fill")
+                Label(L10n.s("结束"), systemImage: "stop.fill")
                     .labelStyle(.iconOnly)
                     .font(.system(size: 14, weight: .semibold))
                     .frame(minWidth: 44, minHeight: 44)

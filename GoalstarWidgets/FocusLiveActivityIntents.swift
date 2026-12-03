@@ -6,8 +6,8 @@ import Foundation
 /// Must be compiled into both Goalstar and GoalstarWidgets targets.
 
 struct PauseFocusIntent: LiveActivityIntent {
-    static var title: LocalizedStringResource = "暂停专注"
-    static var description = IntentDescription("暂停锁屏上的专注计时")
+    static var title: LocalizedStringResource = LocalizedStringResource(stringLiteral: L10n.s("暂停专注"))
+    static var description = IntentDescription(L10n.s("暂停锁屏上的专注计时"))
     static var isDiscoverable: Bool = false
 
     init() {}
@@ -19,8 +19,8 @@ struct PauseFocusIntent: LiveActivityIntent {
 }
 
 struct ResumeFocusIntent: LiveActivityIntent {
-    static var title: LocalizedStringResource = "继续专注"
-    static var description = IntentDescription("继续锁屏上的专注计时")
+    static var title: LocalizedStringResource = LocalizedStringResource(stringLiteral: L10n.s("继续专注"))
+    static var description = IntentDescription(L10n.s("继续锁屏上的专注计时"))
     static var isDiscoverable: Bool = false
 
     init() {}
@@ -32,8 +32,8 @@ struct ResumeFocusIntent: LiveActivityIntent {
 }
 
 struct EndFocusIntent: LiveActivityIntent {
-    static var title: LocalizedStringResource = "结束专注"
-    static var description = IntentDescription("结束专注并在 App 中确认")
+    static var title: LocalizedStringResource = LocalizedStringResource(stringLiteral: L10n.s("结束专注"))
+    static var description = IntentDescription(L10n.s("结束专注并在 App 中确认"))
     static var openAppWhenRun: Bool = true
     static var isDiscoverable: Bool = false
 

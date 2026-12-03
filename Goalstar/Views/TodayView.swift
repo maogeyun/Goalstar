@@ -107,21 +107,21 @@ struct TodayView: View {
                 detailTaskID = nil
             }
         }
-        .confirmationDialog("确定删除此任务？", isPresented: Binding(
+        .confirmationDialog(L10n.s("确定删除此任务？"), isPresented: Binding(
             get: { taskToDelete != nil },
             set: { if !$0 { taskToDelete = nil } }
         ), titleVisibility: .visible) {
             if let task = taskToDelete {
-                Button("删除任务", role: .destructive) {
+                Button(L10n.s("删除任务"), role: .destructive) {
                     store.deleteTask(task, context: context)
                     taskToDelete = nil
                 }
             }
-            Button("取消", role: .cancel) {
+            Button(L10n.s("取消"), role: .cancel) {
                 taskToDelete = nil
             }
         } message: {
-            Text("删除后不可恢复。")
+            Text(L10n.s("删除后不可恢复。"))
         }
     }
 
@@ -137,13 +137,14 @@ struct TodayView: View {
             secondaryActionTitle: showOneLiner ? L10n.s("创建我的第一个目标") : nil,
             secondaryAction: showOneLiner
                 ? { store.openCreateSheet(mode: .goal, entry: .standard) }
-                : nil
-        ) {
-            store.openCreateSheet(
-                mode: .goal,
-                entry: showOneLiner ? .oneLiner : .standard
-            )
-        }
+                : nil,
+            action: {
+                store.openCreateSheet(
+                    mode: .goal,
+                    entry: showOneLiner ? .oneLiner : .standard
+                )
+            }
+        )
         .padding(.top, 80)
     }
 
@@ -157,8 +158,8 @@ struct TodayView: View {
                 icon: .checkCircle,
                 title: L10n.s("今天还没有任务"),
                 message: L10n.s("为目标添加今日任务，开始推进"),
-                actionTitle: L10n.s("添加今日任务")
-            ) {
+                actionTitle: L10n.s("添加今日任务"),
+                action: {
                 store.openCreateSheet(mode: .task)
             }
         }
@@ -225,7 +226,7 @@ struct TodayView: View {
 
     private var pendingTasksSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "今日任务", trailing: "\(pendingTasks.count)")
+            SectionHeader(title: L10n.s("今日任务"), trailing: "\(pendingTasks.count)")
             LazyVStack(spacing: 8) {
                 ForEach(pendingTasks, id: \.id) { task in
                     taskRow(task)
@@ -236,7 +237,7 @@ struct TodayView: View {
 
     private var completedTasksSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "已完成", trailing: "\(completedTasks.count)")
+            SectionHeader(title: L10n.s("已完成"), trailing: "\(completedTasks.count)")
             LazyVStack(spacing: 8) {
                 ForEach(completedTasks, id: \.id) { task in
                     taskRow(task)
@@ -247,7 +248,7 @@ struct TodayView: View {
 
     private var skippedTasksSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "已跳过", trailing: "\(skippedTasks.count)")
+            SectionHeader(title: L10n.s("已跳过"), trailing: "\(skippedTasks.count)")
             LazyVStack(spacing: 8) {
                 ForEach(skippedTasks, id: \.id) { task in
                     taskRow(task)
@@ -277,41 +278,41 @@ struct TodayView: View {
                 Button {
                     store.completeTask(task, context: context, goals: activeGoals, allTasks: allTasks)
                 } label: {
-                    Label("完成", systemImage: "checkmark.circle")
+                    Label(L10n.s("完成"), systemImage: "checkmark.circle")
                 }
             } else {
                 Button {
                     store.uncompleteTask(task, context: context, goals: activeGoals, allTasks: allTasks)
                 } label: {
-                    Label("标为未完成", systemImage: "arrow.uturn.backward.circle")
+                    Label(L10n.s("标为未完成"), systemImage: "arrow.uturn.backward.circle")
                 }
             }
             Button {
                 store.deferTask(task, context: context)
             } label: {
-                Label("延后到明天", systemImage: "calendar.badge.clock")
+                Label(L10n.s("延后到明天"), systemImage: "calendar.badge.clock")
             }
             Button {
                 store.pinTask(task, context: context)
             } label: {
-                Label(task.isPinned ? "取消置顶" : "置顶", systemImage: "pin")
+                Label(task.isPinned ? L10n.s("取消置顶") : L10n.s("置顶"), systemImage: "pin")
             }
             Button {
                 store.setLockCandidate(task, context: context)
             } label: {
-                Label(task.isLockCandidate ? "取消锁屏候选" : "设为锁屏候选", systemImage: "lock")
+                Label(task.isLockCandidate ? L10n.s("取消锁屏候选") : L10n.s("设为锁屏候选"), systemImage: "lock")
             }
             if task.status != .done {
                 Button {
                     store.markInProgress(task, context: context)
                 } label: {
-                    Label("标为进行中", systemImage: "play.circle")
+                    Label(L10n.s("标为进行中"), systemImage: "play.circle")
                 }
             }
             Button(role: .destructive) {
                 taskToDelete = task
             } label: {
-                Label("删除", systemImage: "trash")
+                Label(L10n.s("删除"), systemImage: "trash")
             }
         }
     }
@@ -357,19 +358,19 @@ struct TodayView: View {
                 GSIcon(name: .star, size: 28, color: GSColor.brand)
             }
             VStack(spacing: 6) {
-                Text("今天的任务都完成了")
+                Text(L10n.s("今天的任务都完成了"))
                     .font(GSFont.semibold(GSFont.title))
                     .foregroundStyle(GSColor.textPrimary)
-                Text("你已经为目标投入了 \(GSFormat.hoursLabel(todayFocusMinutes))，很棒的一天。")
+                Text(L10n.f("你已经为目标投入了 %@，很棒的一天。", GSFormat.hoursLabel(todayFocusMinutes)))
                     .font(GSFont.semibold(GSFont.lg))
                     .foregroundStyle(GSColor.textSecondary)
                     .multilineTextAlignment(.center)
             }
             HStack(spacing: 12) {
-                OutlineActionButton(title: "继续专注", height: 40) {
+                OutlineActionButton(title: L10n.s("继续专注"), height: 40) {
                     store.continueFreeFocus()
                 }
-                OutlineActionButton(title: "明日预览", height: 40) { store.showTomorrowPreview = true }
+                OutlineActionButton(title: L10n.s("明日预览"), height: 40) { store.showTomorrowPreview = true }
             }
         }
         .frame(maxWidth: .infinity)

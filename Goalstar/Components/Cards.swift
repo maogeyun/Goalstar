@@ -258,21 +258,21 @@ struct TaskCardView: View {
                             .lineLimit(1)
                         if task.status == .inProgress {
                             CategoryTag(
-                                text: "进行中",
+                                text: L10n.s("进行中"),
                                 color: GSColor.brand,
                                 background: GSColor.brandLight,
                                 compact: true
                             )
                         } else if isDone {
                             CategoryTag(
-                                text: "已完成",
+                                text: L10n.s("已完成"),
                                 color: GSColor.successDark,
                                 background: GSColor.successLight,
                                 compact: true
                             )
                         } else if isSkipped {
                             CategoryTag(
-                                text: "已跳过",
+                                text: L10n.s("已跳过"),
                                 color: GSColor.textSecondary,
                                 background: GSColor.bgTertiary,
                                 compact: true

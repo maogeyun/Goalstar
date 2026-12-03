@@ -184,11 +184,11 @@ struct RootTabView: View {
                 store.presentPendingCreateSheetIfNeeded()
             }
         }
-        .alert("数据提示", isPresented: Binding(
+        .alert(L10n.s("数据提示"), isPresented: Binding(
             get: { store.lastSaveError != nil },
             set: { if !$0 { store.lastSaveError = nil } }
         )) {
-            Button("知道了", role: .cancel) {
+            Button(L10n.s("知道了"), role: .cancel) {
                 store.lastSaveError = nil
             }
         } message: {
@@ -197,51 +197,51 @@ struct RootTabView: View {
             }
         }
         .confirmationDialog(
-            "当前有进行中的专注，是否放弃并开始新的专注？",
+            L10n.s("当前有进行中的专注，是否放弃并开始新的专注？"),
             isPresented: $store.showInterruptFocusConfirm,
             titleVisibility: .visible
         ) {
-            Button("放弃并开始", role: .destructive) {
+            Button(L10n.s("放弃并开始"), role: .destructive) {
                 store.confirmInterruptFocus(andStartPendingTask: true, allTasks: tasks)
             }
-            Button("取消", role: .cancel) {
+            Button(L10n.s("取消"), role: .cancel) {
                 store.cancelInterruptFocus()
             }
         }
-        .confirmationDialog("确定放弃本次专注？", isPresented: $store.showAbandonFocusConfirm, titleVisibility: .visible) {
-            Button("放弃", role: .destructive) {
+        .confirmationDialog(L10n.s("确定放弃本次专注？"), isPresented: $store.showAbandonFocusConfirm, titleVisibility: .visible) {
+            Button(L10n.s("放弃"), role: .destructive) {
                 store.abandonFocus()
             }
-            Button("取消", role: .cancel) {}
+            Button(L10n.s("取消"), role: .cancel) {}
         } message: {
-            Text("未保存的计时时长将不会写入记录。")
+            Text(L10n.s("未保存的计时时长将不会写入记录。"))
         }
         .confirmationDialog(
-            store.activeFocusTaskTitle == nil ? "结束本次专注？" : "结束专注并处理任务",
+            store.activeFocusTaskTitle == nil ? L10n.s("结束本次专注？") : L10n.s("结束专注并处理任务"),
             isPresented: $store.showFinishFocusConfirm,
             titleVisibility: .visible
         ) {
             if store.activeFocusTaskTitle != nil {
-                Button("结束并完成任务") {
+                Button(L10n.s("结束并完成任务")) {
                     store.finishFocus(completeTask: true, context: context, goals: goals, tasks: tasks)
                 }
-                Button("仅结束专注") {
+                Button(L10n.s("仅结束专注")) {
                     store.finishFocus(completeTask: false, context: context, goals: goals, tasks: tasks)
                 }
             } else {
-                Button("结束并保存记录") {
+                Button(L10n.s("结束并保存记录")) {
                     store.finishFocus(completeTask: false, context: context, goals: goals, tasks: tasks)
                 }
             }
-            Button("放弃本次", role: .destructive) {
+            Button(L10n.s("放弃本次"), role: .destructive) {
                 store.abandonFocus()
             }
-            Button("取消", role: .cancel) {}
+            Button(L10n.s("取消"), role: .cancel) {}
         } message: {
             if let title = store.activeFocusTaskTitle {
-                Text("当前任务：\(title)")
+                Text(L10n.f("当前任务：%@", title))
             } else {
-                Text("已计时时长将写入专注记录")
+                Text(L10n.s("已计时时长将写入专注记录"))
             }
         }
     }

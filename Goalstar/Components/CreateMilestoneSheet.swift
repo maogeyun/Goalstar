@@ -19,7 +19,7 @@ struct CreateMilestoneSheet: View {
     @State private var titleError: String?
 
     private var isEditing: Bool { milestone != nil }
-    private var navigationTitle: String { isEditing ? "编辑阶段" : "新建阶段" }
+    private var navigationTitle: String { isEditing ? L10n.s("编辑阶段") : L10n.s("新建阶段") }
 
     var body: some View {
         NavigationStack {
@@ -34,7 +34,7 @@ struct CreateMilestoneSheet: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
 
-                    PrimaryButton(title: "保存") {
+                    PrimaryButton(title: L10n.s("保存")) {
                         save()
                     }
                 }
@@ -48,7 +48,7 @@ struct CreateMilestoneSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button(L10n.s("取消")) { dismiss() }
                 }
             }
             .onAppear {
@@ -68,19 +68,19 @@ struct CreateMilestoneSheet: View {
     private var formCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                DetailFieldLabel(text: "阶段名称")
-                TextField("例如：完成基础语法", text: $title)
+                DetailFieldLabel(text: L10n.s("阶段名称"))
+                TextField(L10n.s("例如：完成基础语法"), text: $title)
                     .textFieldStyle(GSTextFieldStyle())
                     .onChange(of: title) { _, _ in titleError = nil }
             }
 
-            DatePickerFormRow(title: "开始日期", selection: $startDate)
+            DatePickerFormRow(title: L10n.s("开始日期"), selection: $startDate)
                 .onChange(of: startDate) { _, newValue in
                     if endDate < newValue { endDate = newValue }
                 }
 
             DatePickerFormRow(
-                title: "结束日期",
+                title: L10n.s("结束日期"),
                 selection: $endDate,
                 range: startDate...Date.distantFuture
             )
@@ -92,7 +92,7 @@ struct CreateMilestoneSheet: View {
     private func save() {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            titleError = "请输入阶段名称"
+            titleError = L10n.s("请输入阶段名称")
             return
         }
         titleError = nil

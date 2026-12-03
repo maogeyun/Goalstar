@@ -42,16 +42,16 @@ struct TaskDetailSheet: View {
                 .padding(.bottom, 32)
             }
             .background(PageBackground())
-            .navigationTitle("任务详情")
+            .navigationTitle(L10n.s("任务详情"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") {
+                    Button(L10n.s("关闭")) {
                         saveAndDismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") {
+                    Button(L10n.s("保存")) {
                         saveAndDismiss()
                     }
                     .fontWeight(.semibold)
@@ -71,25 +71,25 @@ struct TaskDetailSheet: View {
                     _ = saveMeta()
                 }
             }
-            .confirmationDialog("确定跳过此任务？", isPresented: $showSkipConfirm, titleVisibility: .visible) {
-                Button("跳过", role: .destructive) {
+            .confirmationDialog(L10n.s("确定跳过此任务？"), isPresented: $showSkipConfirm, titleVisibility: .visible) {
+                Button(L10n.s("跳过"), role: .destructive) {
                     didSave = true
                     store.skipTask(task, context: context, goals: goals, allTasks: allTasks)
                     dismiss()
                 }
-                Button("取消", role: .cancel) {}
+                Button(L10n.s("取消"), role: .cancel) {}
             } message: {
-                Text("跳过后任务会从今日列表隐藏，可在「已跳过」分区恢复。")
+                Text(L10n.s("跳过后任务会从今日列表隐藏，可在「已跳过」分区恢复。"))
             }
-            .confirmationDialog("确定删除此任务？", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
-                Button("删除任务", role: .destructive) {
+            .confirmationDialog(L10n.s("确定删除此任务？"), isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+                Button(L10n.s("删除任务"), role: .destructive) {
                     didSave = true
                     store.deleteTask(task, context: context)
                     dismiss()
                 }
-                Button("取消", role: .cancel) {}
+                Button(L10n.s("取消"), role: .cancel) {}
             } message: {
-                Text("删除后不可恢复。")
+                Text(L10n.s("删除后不可恢复。"))
             }
         }
     }
@@ -139,7 +139,7 @@ struct TaskDetailSheet: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     CategoryTag(
-                        text: "\(task.durationMinutes) 分钟",
+                        text: L10n.f("%d 分钟", task.durationMinutes),
                         color: GSColor.textSecondary,
                         background: GSColor.bgTertiary,
                         compact: true
@@ -184,9 +184,9 @@ struct TaskDetailSheet: View {
 
     private var scheduleCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "时间安排")
+            SectionHeader(title: L10n.s("时间安排"))
             DatePickerFormRow(
-                title: "开始日期",
+                title: L10n.s("开始日期"),
                 selection: $taskStartDate,
                 range: taskDateBounds
             )
@@ -196,7 +196,7 @@ struct TaskDetailSheet: View {
                 dateError = nil
             }
             DatePickerFormRow(
-                title: "结束日期",
+                title: L10n.s("结束日期"),
                 selection: $taskEndDate,
                 range: taskEndDateRange
             )
@@ -205,7 +205,7 @@ struct TaskDetailSheet: View {
                 dateError = nil
             }
             if let range = taskDateBounds {
-                Text("需在阶段范围内：\(GSFormat.dateRangeLabel(start: range.lowerBound, end: range.upperBound))")
+                Text(L10n.f("需在阶段范围内：%@", GSFormat.dateRangeLabel(start: range.lowerBound, end: range.upperBound)))
                     .font(GSFont.semibold(GSFont.md))
                     .foregroundStyle(GSColor.textSecondary)
             }
@@ -221,10 +221,10 @@ struct TaskDetailSheet: View {
 
     private var associationCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "关联信息")
+            SectionHeader(title: L10n.s("关联信息"))
 
-            MenuPickerFormRow(title: "关联目标", selection: $selectedGoalID) {
-                Text("无").tag(UUID?.none)
+            MenuPickerFormRow(title: L10n.s("关联目标"), selection: $selectedGoalID) {
+                Text(L10n.s("无")).tag(UUID?.none)
                 ForEach(goals, id: \.id) { goal in
                     Text("\(goal.emoji) \(goal.name)")
                         .lineLimit(1)
@@ -236,8 +236,8 @@ struct TaskDetailSheet: View {
             }
 
             if let goal = selectedGoal, !goal.sortedMilestones.isEmpty {
-                MenuPickerFormRow(title: "关联阶段", selection: $selectedMilestoneID) {
-                    Text("自动（当前阶段）")
+                MenuPickerFormRow(title: L10n.s("关联阶段"), selection: $selectedMilestoneID) {
+                    Text(L10n.s("自动（当前阶段）"))
                         .lineLimit(1)
                         .tag(UUID?.none)
                     ForEach(goal.sortedMilestones, id: \.id) { milestone in
@@ -250,8 +250,8 @@ struct TaskDetailSheet: View {
                     clampDates()
                 }
             } else if selectedGoal != nil {
-                DetailFormRow(label: "关联阶段") {
-                    Text("暂无阶段")
+                DetailFormRow(label: L10n.s("关联阶段")) {
+                    Text(L10n.s("暂无阶段"))
                         .font(GSFont.semibold(GSFont.md))
                         .foregroundStyle(GSColor.textSecondary)
                         .lineLimit(1)
@@ -264,8 +264,8 @@ struct TaskDetailSheet: View {
 
     private var notesCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "备注")
-            TextField("补充说明（可选）", text: $notes, axis: .vertical)
+            SectionHeader(title: L10n.s("备注"))
+            TextField(L10n.s("补充说明（可选）"), text: $notes, axis: .vertical)
                 .lineLimit(3...6)
                 .textFieldStyle(GSTextFieldStyle())
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -276,10 +276,10 @@ struct TaskDetailSheet: View {
 
     private var reminderCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "提醒")
-            DetailFormRow(label: "提醒") {
+            SectionHeader(title: L10n.s("提醒"))
+            DetailFormRow(label: L10n.s("提醒")) {
                 HStack(spacing: 8) {
-                    Text(reminderMinutes == 0 ? "不提醒" : "\(reminderMinutes) 分钟后")
+                    Text(reminderMinutes == 0 ? L10n.s("不提醒") : L10n.f("%d 分钟后", reminderMinutes))
                         .font(GSFont.semibold(GSFont.lg))
                         .foregroundStyle(GSColor.textPrimary)
                         .lineLimit(1)
@@ -288,7 +288,7 @@ struct TaskDetailSheet: View {
                         .fixedSize()
                 }
             }
-            Text("仅作备注，不会发送系统通知")
+            Text(L10n.s("仅作备注，不会发送系统通知"))
                 .font(GSFont.semibold(GSFont.sm))
                 .foregroundStyle(GSColor.textSecondary)
         }
@@ -299,13 +299,13 @@ struct TaskDetailSheet: View {
     private var actionsCard: some View {
         VStack(spacing: 10) {
             if isSkipped {
-                PrimaryButton(title: "取消跳过", icon: .check) {
+                PrimaryButton(title: L10n.s("取消跳过"), icon: .check) {
                     didSave = true
                     store.unskipTask(task, context: context, goals: goals, allTasks: allTasks)
                     dismiss()
                 }
             } else {
-                PrimaryButton(title: isDone ? "标为未完成" : "完成任务", icon: .check) {
+                PrimaryButton(title: isDone ? L10n.s("标为未完成") : L10n.s("完成任务"), icon: .check) {
                     _ = saveMeta()
                     didSave = true
                     store.toggleTask(task, context: context, goals: goals, allTasks: allTasks)
@@ -314,7 +314,7 @@ struct TaskDetailSheet: View {
             }
 
             if !isDoneLike {
-                PrimaryButton(title: "开始专注", icon: .play, filled: false) {
+                PrimaryButton(title: L10n.s("开始专注"), icon: .play, filled: false) {
                     _ = saveMeta()
                     didSave = true
                     dismiss()
@@ -324,28 +324,28 @@ struct TaskDetailSheet: View {
 
             if !isDoneLike {
                 HStack(spacing: 10) {
-                    OutlineActionButton(title: "延后到明天") {
+                    OutlineActionButton(title: L10n.s("延后到明天")) {
                         didSave = true
                         store.deferTask(task, context: context)
                         dismiss()
                     }
-                    OutlineActionButton(title: task.isPinned ? "取消置顶" : "置顶") {
+                    OutlineActionButton(title: task.isPinned ? L10n.s("取消置顶") : L10n.s("置顶")) {
                         store.pinTask(task, context: context)
                     }
                 }
                 HStack(spacing: 10) {
-                    OutlineActionButton(title: task.isLockCandidate ? "取消锁屏候选" : "设为锁屏候选") {
+                    OutlineActionButton(title: task.isLockCandidate ? L10n.s("取消锁屏候选") : L10n.s("设为锁屏候选")) {
                         store.setLockCandidate(task, context: context)
                     }
                     if !isSkipped {
-                        OutlineActionButton(title: "跳过") {
+                        OutlineActionButton(title: L10n.s("跳过")) {
                             showSkipConfirm = true
                         }
                     }
                 }
             }
 
-            DestructiveActionButton(title: "删除任务") {
+            DestructiveActionButton(title: L10n.s("删除任务")) {
                 showDeleteConfirm = true
             }
         }
@@ -355,10 +355,10 @@ struct TaskDetailSheet: View {
 
     private var statusText: String {
         switch task.status {
-        case .todo: return "待办"
-        case .inProgress: return "进行中"
-        case .done: return "已完成"
-        case .skipped: return "已跳过"
+        case .todo: return L10n.s("待办")
+        case .inProgress: return L10n.s("进行中")
+        case .done: return L10n.s("已完成")
+        case .skipped: return L10n.s("已跳过")
         }
     }
 

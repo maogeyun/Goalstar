@@ -27,9 +27,9 @@ struct LockScreenSettingsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Toggle(isOn: $enabled) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("启用锁屏待办")
+                            Text(L10n.s("启用锁屏待办"))
                                 .font(GSFont.semibold(GSFont.xl))
-                            Text("控制小组件是否展示今日任务")
+                            Text(L10n.s("控制小组件是否展示今日任务"))
                                 .font(GSFont.semibold(GSFont.md))
                                 .foregroundStyle(GSColor.textSecondary)
                         }
@@ -39,7 +39,7 @@ struct LockScreenSettingsView: View {
                     .gsCard(radius: GSRadius.panel, padding: 16)
 
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("展示数量")
+                        Text(L10n.s("展示数量"))
                             .font(GSFont.semibold(GSFont.xl))
                             .foregroundStyle(GSColor.textPrimary)
                         HStack(spacing: 8) {
@@ -68,9 +68,9 @@ struct LockScreenSettingsView: View {
 
                     Toggle(isOn: $privacy) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("隐私模式")
+                            Text(L10n.s("隐私模式"))
                                 .font(GSFont.semibold(GSFont.xl))
-                            Text("锁屏仅显示「今日 N 件事」，不展示标题")
+                            Text(L10n.s("锁屏仅显示「今日 N 件事」，不展示标题"))
                                 .font(GSFont.semibold(GSFont.md))
                                 .foregroundStyle(GSColor.textSecondary)
                         }
@@ -80,10 +80,10 @@ struct LockScreenSettingsView: View {
                     .gsCard(radius: GSRadius.panel, padding: 16)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("自动选择规则")
+                        Text(L10n.s("自动选择规则"))
                             .font(GSFont.semibold(GSFont.xl))
                             .foregroundStyle(GSColor.textPrimary)
-                        Text("与今日排序一致：置顶 → 锁屏候选 → 进行中 → 优先 → 主目标 → 创建顺序。")
+                        Text(L10n.s("与今日排序一致：置顶 → 锁屏候选 → 进行中 → 优先 → 主目标 → 创建顺序。"))
                             .font(GSFont.semibold(GSFont.md))
                             .foregroundStyle(GSColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -91,19 +91,19 @@ struct LockScreenSettingsView: View {
                     .gsCard(radius: GSRadius.panel, padding: 16)
 
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("预览")
+                        Text(L10n.s("预览"))
                             .font(GSFont.semibold(GSFont.xl))
                             .foregroundStyle(GSColor.textPrimary)
                         if !enabled {
-                            Text("已关闭，小组件可显示空状态提示")
+                            Text(L10n.s("已关闭，小组件可显示空状态提示"))
                                 .font(GSFont.semibold(GSFont.md))
                                 .foregroundStyle(GSColor.textSecondary)
                         } else if privacy {
-                            Text("今日 \(previewTasks.count) 件事")
+                            Text(L10n.f("今日 %d 件事", previewTasks.count))
                                 .font(GSFont.semibold(GSFont.lg))
                                 .foregroundStyle(GSColor.textPrimary)
                         } else if previewTasks.isEmpty {
-                            Text("暂无待展示任务")
+                            Text(L10n.s("暂无待展示任务"))
                                 .font(GSFont.semibold(GSFont.md))
                                 .foregroundStyle(GSColor.textSecondary)
                         } else {
@@ -122,10 +122,10 @@ struct LockScreenSettingsView: View {
                     .gsCard(radius: GSRadius.panel, padding: 16)
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("安装说明")
+                        Text(L10n.s("安装说明"))
                             .font(GSFont.semibold(GSFont.xl))
                             .foregroundStyle(GSColor.textPrimary)
-                        Text("长按锁屏 → 自定义 → 添加小组件 → Goalstar「今日三件事」。")
+                        Text(L10n.s("长按锁屏 → 自定义 → 添加小组件 → Goalstar「今日三件事」。"))
                             .font(GSFont.semibold(GSFont.md))
                             .foregroundStyle(GSColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -134,7 +134,7 @@ struct LockScreenSettingsView: View {
                             dismiss()
                             store.selectedTab = .today
                         } label: {
-                            Text("在今日页显示添加引导")
+                            Text(L10n.s("在今日页显示添加引导"))
                                 .font(GSFont.semibold(GSFont.base))
                                 .foregroundStyle(GSColor.brand)
                         }
@@ -146,11 +146,11 @@ struct LockScreenSettingsView: View {
                 .padding(16)
             }
             .background(PageBackground())
-            .navigationTitle("锁屏待办")
+            .navigationTitle(L10n.s("锁屏待办"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") {
+                    Button(L10n.s("完成")) {
                         persist()
                         dismiss()
                     }

@@ -31,10 +31,10 @@ enum GoalMeasure: String, Codable, CaseIterable {
 
     var title: String {
         switch self {
-        case .tasks: return "任务数"
-        case .checkIns: return "打卡"
-        case .focus: return "专注"
-        case .manual: return "手动"
+        case .tasks: return L10n.s("任务数")
+        case .checkIns: return L10n.s("打卡")
+        case .focus: return L10n.s("专注")
+        case .manual: return L10n.s("手动")
         }
     }
 }
@@ -45,7 +45,7 @@ final class UserProfile {
     var displayName: String
     var updatedAt: Date
 
-    init(displayName: String = "朋友") {
+    init(displayName: String = L10n.s("朋友")) {
         self.id = UUID()
         self.displayName = displayName
         self.updatedAt = Date()
@@ -388,10 +388,10 @@ enum FocusMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .pomodoro: return "番茄 25"
-        case .countUp: return "正计时"
-        case .deep: return "深度 45"
-        case .custom: return "倒计时"
+        case .pomodoro: return L10n.s("番茄 25")
+        case .countUp: return L10n.s("正计时")
+        case .deep: return L10n.s("深度 45")
+        case .custom: return L10n.s("倒计时")
         }
     }
 

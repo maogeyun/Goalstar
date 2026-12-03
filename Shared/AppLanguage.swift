@@ -14,9 +14,9 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable {
     /// Name shown in the language picker. These are endonyms, not translations.
     var nativeName: String {
         switch self {
-        case .zhHans: return "中文"
+        case .zhHans: return L10n.s("中文")
         case .en: return "English"
-        case .ja: return "日本語"
+        case .ja: return L10n.s("日本語")
         }
     }
 

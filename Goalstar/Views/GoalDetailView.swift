@@ -65,42 +65,42 @@ struct GoalDetailView: View {
                 .padding(.bottom, 40)
             }
             .background(PageBackground())
-            .navigationTitle("目标详情")
+            .navigationTitle(L10n.s("目标详情"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { dismiss() }
+                    Button(L10n.s("关闭")) { dismiss() }
                 }
             }
-            .confirmationDialog("归档后目标将移至已归档列表", isPresented: $showArchiveConfirm, titleVisibility: .visible) {
-                Button("归档目标", role: .destructive) {
+            .confirmationDialog(L10n.s("归档后目标将移至已归档列表"), isPresented: $showArchiveConfirm, titleVisibility: .visible) {
+                Button(L10n.s("归档目标"), role: .destructive) {
                     store.archiveGoal(goal, context: context)
                     dismiss()
                 }
-                Button("取消", role: .cancel) {}
+                Button(L10n.s("取消"), role: .cancel) {}
             }
-            .confirmationDialog("删除后不可恢复，关联任务与阶段将一并删除", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
-                Button("删除目标", role: .destructive) {
+            .confirmationDialog(L10n.s("删除后不可恢复，关联任务与阶段将一并删除"), isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+                Button(L10n.s("删除目标"), role: .destructive) {
                     store.deleteGoal(goal, context: context)
                     dismiss()
                 }
-                Button("取消", role: .cancel) {}
+                Button(L10n.s("取消"), role: .cancel) {}
             }
-            .confirmationDialog("确定删除此阶段？", isPresented: Binding(
+            .confirmationDialog(L10n.s("确定删除此阶段？"), isPresented: Binding(
                 get: { milestoneToDelete != nil },
                 set: { if !$0 { milestoneToDelete = nil } }
             ), titleVisibility: .visible) {
                 if let milestone = milestoneToDelete {
-                    Button("删除阶段", role: .destructive) {
+                    Button(L10n.s("删除阶段"), role: .destructive) {
                         store.deleteMilestone(milestone, context: context)
                         milestoneToDelete = nil
                     }
                 }
-                Button("取消", role: .cancel) {
+                Button(L10n.s("取消"), role: .cancel) {
                     milestoneToDelete = nil
                 }
             } message: {
-                Text("关联任务的阶段引用将被清空。")
+                Text(L10n.s("关联任务的阶段引用将被清空。"))
             }
             .sheet(isPresented: Binding(
                 get: { detailTaskID != nil && detailTask != nil },
@@ -146,14 +146,14 @@ struct GoalDetailView: View {
                 Spacer()
                 if goal.isPrimary {
                     CategoryTag(
-                        text: "主目标",
+                        text: L10n.s("主目标"),
                         color: GSColor.brand,
                         background: GSColor.brandLight
                     )
                 }
                 if isArchived {
                     CategoryTag(
-                        text: "已归档",
+                        text: L10n.s("已归档"),
                         color: GSColor.textSecondary,
                         background: GSColor.bgTertiary
                     )
@@ -174,11 +174,11 @@ struct GoalDetailView: View {
             }
             .frame(height: 8)
             HStack {
-                Text("进度 \(Int(goal.progress * 100))% · 第 \(goal.currentDay)/\(goal.totalDays) 天")
+                Text(L10n.f("进度 %d%% · 第 %d/%d 天", Int(goal.progress * 100), goal.currentDay, goal.totalDays))
                     .font(GSFont.semibold(GSFont.md))
                     .foregroundStyle(GSColor.textSecondary)
                 Spacer()
-                Text("剩余 \(goal.remainingDays) 天")
+                Text(L10n.f("剩余 %d 天", goal.remainingDays))
                     .font(GSFont.semibold(GSFont.md))
                     .foregroundStyle(GSColor.brand)
             }
@@ -195,12 +195,12 @@ struct GoalDetailView: View {
 
     private var milestonesCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "阶段计划")
+            SectionHeader(title: L10n.s("阶段计划"))
             if goal.sortedMilestones.isEmpty {
                 EmptyStateCard(
                     icon: .target,
-                    title: "暂无阶段",
-                    message: "添加阶段，把大目标拆成可推进的步骤",
+                    title: L10n.s("暂无阶段"),
+                    message: L10n.s("添加阶段，把大目标拆成可推进的步骤"),
                     compact: true,
                     embedded: true
                 )
@@ -255,7 +255,7 @@ struct GoalDetailView: View {
                         Button {
                             editingMilestone = milestone
                         } label: {
-                            Text("编辑")
+                            Text(L10n.s("编辑"))
                                 .font(GSFont.semibold(GSFont.sm))
                                 .foregroundStyle(GSColor.brand)
                         }
@@ -270,7 +270,7 @@ struct GoalDetailView: View {
                 }
             }
             if !isArchived {
-                PrimaryButton(title: "添加阶段", icon: .plus, filled: false) {
+                PrimaryButton(title: L10n.s("添加阶段"), icon: .plus, filled: false) {
                     showCreateMilestone = true
                 }
             }
@@ -282,17 +282,17 @@ struct GoalDetailView: View {
     private var tasksCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                SectionHeader(title: "关联任务")
+                SectionHeader(title: L10n.s("关联任务"))
                 Spacer()
-                Text("\(openTasks.count) 待完成")
+                Text(L10n.f("%d 待完成", openTasks.count))
                     .font(GSFont.semibold(GSFont.md))
                     .foregroundStyle(GSColor.textSecondary)
             }
             if openTasks.isEmpty {
                 EmptyStateCard(
                     icon: .checkCircle,
-                    title: "暂无未完成任务",
-                    message: "为目标添加任务，开始推进",
+                    title: L10n.s("暂无未完成任务"),
+                    message: L10n.s("为目标添加任务，开始推进"),
                     compact: true,
                     embedded: true
                 )
@@ -313,7 +313,7 @@ struct GoalDetailView: View {
                     Button {
                         showAllTasks.toggle()
                     } label: {
-                        Text(showAllTasks ? "收起" : "查看全部 \(openTasks.count) 条")
+                        Text(showAllTasks ? L10n.s("收起") : L10n.f("查看全部 %d 条", openTasks.count))
                             .font(GSFont.semibold(GSFont.base))
                             .foregroundStyle(GSColor.brand)
                     }
@@ -321,7 +321,7 @@ struct GoalDetailView: View {
                 }
             }
             if !isArchived {
-                PrimaryButton(title: "添加任务", icon: .plus, filled: false) {
+                PrimaryButton(title: L10n.s("添加任务"), icon: .plus, filled: false) {
                     dismiss()
                     store.openCreateSheetAfterDismiss(mode: .task, preferredGoalID: goal.id)
                 }
@@ -338,10 +338,10 @@ struct GoalDetailView: View {
 
     private var sessionsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "最近专注")
+            SectionHeader(title: L10n.s("最近专注"))
             ForEach(recentSessions, id: \.id) { session in
                 DetailListRow(
-                    title: "\(session.mode.title) · \(session.minutes) 分钟",
+                    title: L10n.f("%@ · %d 分钟", session.mode.title, session.minutes),
                     subtitle: GSFormat.shortDate(session.startedAt)
                 )
             }
@@ -353,19 +353,19 @@ struct GoalDetailView: View {
     private var actionsCard: some View {
         VStack(spacing: 10) {
             if isArchived {
-                PrimaryButton(title: "取消归档") {
+                PrimaryButton(title: L10n.s("取消归档")) {
                     store.unarchiveGoal(goal, context: context)
                 }
-                DestructiveActionButton(title: "删除目标") {
+                DestructiveActionButton(title: L10n.s("删除目标")) {
                     showDeleteConfirm = true
                 }
             } else {
                 if !goal.isPrimary {
-                    PrimaryButton(title: "设为主要目标") {
+                    PrimaryButton(title: L10n.s("设为主要目标")) {
                         store.setPrimaryGoal(goal, context: context, goals: allGoals)
                     }
                 }
-                DestructiveActionButton(title: "归档目标") {
+                DestructiveActionButton(title: L10n.s("归档目标")) {
                     showArchiveConfirm = true
                 }
             }
