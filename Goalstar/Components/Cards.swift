@@ -476,6 +476,8 @@ struct EmptyStateCard: View {
     var secondaryAction: (() -> Void)? = nil
     var compact: Bool = false
     var embedded: Bool = false
+    /// When false, the primary button stays full card width (empty card lives in one pane).
+    var pinActionToTrailingPane: Bool = true
     var action: (() -> Void)? = nil
 
     @Environment(\.duoLayout) private var metrics
@@ -506,13 +508,13 @@ struct EmptyStateCard: View {
                             .foregroundStyle(GSColor.brand)
                     }
                     .buttonStyle(.plain)
-                    .duoTrailingCommit(metrics)
+                    .duoTrailingCommit(pinActionToTrailingPane ? metrics : .compactFallback)
                 } else {
                     PrimaryButton(title: actionTitle, action: action)
-                        .duoTrailingCommit(metrics)
+                        .duoTrailingCommit(pinActionToTrailingPane ? metrics : .compactFallback)
                     if let secondaryActionTitle, let secondaryAction {
                         OutlineActionButton(title: secondaryActionTitle, action: secondaryAction)
-                            .duoTrailingCommit(metrics)
+                            .duoTrailingCommit(pinActionToTrailingPane ? metrics : .compactFallback)
                     }
                 }
             }

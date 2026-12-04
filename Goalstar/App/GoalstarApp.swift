@@ -339,6 +339,8 @@ struct RootTabView: View {
                 tabLabel(.profile)
             }
         }
+        // Inner `.regular` would otherwise promote `Tab()` to a trailing sidebar.
+        .tabViewStyle(.tabBarOnly)
     }
 
     private var legacyTabs: some View {

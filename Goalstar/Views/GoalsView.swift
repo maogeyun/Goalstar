@@ -20,6 +20,7 @@ struct GoalsView: View {
 
     private var active: [Goal] { goals.filter { !$0.isCompleted } }
     private var completed: [Goal] { goals.filter(\.isCompleted) }
+    private var isFullyEmpty: Bool { active.isEmpty && completed.isEmpty }
 
     private var detailGoal: Goal? {
         guard let detailGoalID else { return nil }
@@ -31,44 +32,10 @@ struct GoalsView: View {
             PageBackground()
             DuoReader { metrics in
                 ZStack(alignment: .bottomTrailing) {
-                    ScrollView(showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                            if isRefreshing {
-                                GoalsPageSkeleton()
-                            } else {
-                                GreetingBar(
-                                    title: L10n.s("我的目标"),
-                                    subtitle: L10n.f("共 %d 个进行中 · %d 个已归档", active.count, completed.count),
-                                    reverse: true
-                                )
-
-                                if active.isEmpty {
-                                    DuoLandscapeEmpty(metrics: metrics) { emptyState }
-                                } else {
-                                    overviewCard
-                                    goalGrid(
-                                        title: L10n.s("进行中的目标"),
-                                        goals: active,
-                                        metrics: metrics,
-                                        archived: false
-                                    )
-                                }
-
-                                if !completed.isEmpty {
-                                    goalGrid(
-                                        title: L10n.s("已归档的目标"),
-                                        goals: completed,
-                                        metrics: metrics,
-                                        archived: true
-                                    )
-                                }
-                            }
-                        }
-                        .duoPagePadding(metrics)
-                        .padding(.top, 8)
-                    }
-                    .skeletonRefreshable(isRefreshing: $isRefreshing) {
-                        await store.refreshGoalsPage(context: context, goals: goals, tasks: allTasks)
+                    if !isRefreshing, isFullyEmpty, metrics.isInner {
+                        innerEmptyCanvas(metrics)
+                    } else {
+                        populatedCanvas(metrics)
                     }
 
                     FABButton { store.openCreateSheet(mode: .goal) }
@@ -126,6 +93,96 @@ struct GoalsView: View {
         }
     }
 
+    private func populatedCanvas(_ metrics: DuoLayoutMetrics) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                if isRefreshing {
+                    GoalsPageSkeleton()
+                } else {
+                    goalsGreeting
+
+                    if active.isEmpty {
+                        DuoLandscapeEmpty(metrics: metrics) {
+                            emptyStateCard
+                                .padding(.top, 40)
+                        }
+                    } else {
+                        overviewCard
+                        goalGrid(
+                            title: L10n.s("进行中的目标"),
+                            goals: active,
+                            metrics: metrics,
+                            archived: false
+                        )
+                    }
+
+                    if !completed.isEmpty {
+                        goalGrid(
+                            title: L10n.s("已归档的目标"),
+                            goals: completed,
+                            metrics: metrics,
+                            archived: true
+                        )
+                    }
+                }
+            }
+            .duoPagePadding(metrics)
+            .padding(.top, 8)
+        }
+        .skeletonRefreshable(isRefreshing: $isRefreshing) {
+            await store.refreshGoalsPage(context: context, goals: goals, tasks: allTasks)
+        }
+    }
+
+    /// Inner empty only. Compact / filled grids stay on `populatedCanvas`.
+    private func innerEmptyCanvas(_ metrics: DuoLayoutMetrics) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                goalsGreeting
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
+
+                if metrics.isInnerLandscape {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: metrics.keepOut)
+                        emptyStateCard
+                            .frame(maxWidth: DuoLayoutMetrics.emptyMaxWidth)
+                            .frame(maxWidth: .infinity)
+                            .padding(.bottom, 8)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    innerPortraitEmptyCard(metrics)
+                }
+            }
+            .duoPagePadding(metrics)
+            .padding(.top, 8)
+            .frame(minHeight: metrics.size.height, alignment: .top)
+        }
+        .safeAreaPadding(metrics.isInnerLandscape ? .top : [])
+        .skeletonRefreshable(isRefreshing: $isRefreshing) {
+            await store.refreshGoalsPage(context: context, goals: goals, tasks: allTasks)
+        }
+    }
+
+    private func innerPortraitEmptyCard(_ metrics: DuoLayoutMetrics) -> some View {
+        HStack(spacing: 0) {
+            Color.clear
+                .frame(width: metrics.paneWidth + metrics.keepOut)
+            emptyStateCard
+                .frame(maxWidth: metrics.paneWidth)
+                .frame(width: metrics.paneWidth)
+        }
+    }
+
+    private var goalsGreeting: some View {
+        GreetingBar(
+            title: L10n.s("我的目标"),
+            subtitle: L10n.f("共 %d 个进行中 · %d 个已归档", active.count, completed.count),
+            reverse: true
+        )
+    }
+
     private func goalGrid(
         title: String,
         goals: [Goal],
@@ -166,17 +223,17 @@ struct GoalsView: View {
         }
     }
 
-    private var emptyState: some View {
+    private var emptyStateCard: some View {
         EmptyStateCard(
             icon: .target,
             title: L10n.s("还没有进行中的目标"),
             message: L10n.s("创建目标后，今日任务会更有方向"),
             actionTitle: L10n.s("创建目标"),
+            pinActionToTrailingPane: false,
             action: {
                 store.openCreateSheet(mode: .goal)
             }
         )
-        .padding(.top, 40)
     }
 
     private var overviewCard: some View {
