@@ -302,7 +302,14 @@ struct RootTabView: View {
     private var rootTabView: some View {
         // `.tabItem` UITabBar (not `Tab { }`). Do not mark TabView compact —
         // that leaks into window traits and `DuoOrientation.mask` then locks portrait.
-        TabView(selection: $store.selectedTab) {
+        tabView
+            .modifier(LockSystemTabBarToBottom())
+            .modifier(RootTabBarChrome())
+    }
+
+    @ViewBuilder
+    private var tabView: some View {
+        let tabs = TabView(selection: $store.selectedTab) {
             tabPage(.today)
                 .tabItem { tabLabel(.today) }
                 .tag(AppStore.AppTab.today)
@@ -319,8 +326,11 @@ struct RootTabView: View {
                 .tabItem { tabLabel(.profile) }
                 .tag(AppStore.AppTab.profile)
         }
-        .modifier(LockSystemTabBarToBottom())
-        .modifier(RootTabBarChrome())
+        if #available(iOS 18.0, *) {
+            tabs.tabViewSidebarVisibility(.hidden)
+        } else {
+            tabs
+        }
     }
 
     /// Only the selected page is mounted, matching the previous switch.
@@ -355,11 +365,7 @@ struct RootTabView: View {
 private struct LockSystemTabBarToBottom: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content
-                .tabViewSidebarVisibility(.hidden)
-                .tabBarMinimizeBehavior(.never)
-        } else if #available(iOS 18.0, *) {
-            content.tabViewSidebarVisibility(.hidden)
+            content.tabBarMinimizeBehavior(.never)
         } else {
             content
         }
