@@ -422,7 +422,6 @@ struct CreateSheet: View {
     }
 
     @ViewBuilder
-    @ViewBuilder
     private func taskDateAndAssociation(_ metrics: DuoLayoutMetrics) -> some View {
         DatePickerFormRow(
             title: L10n.s("开始日期"),
