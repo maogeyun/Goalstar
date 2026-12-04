@@ -56,8 +56,8 @@ struct TodayTasksTimelineProvider: TimelineProvider {
         TodayTasksEntry(
             date: Date(),
             tasks: [
-                TodayTaskEntryItem(id: UUID(), title: "完成英语阅读", isCompleted: false, isPriority: true),
-                TodayTaskEntryItem(id: UUID(), title: "力量训练", isCompleted: false, isPriority: false)
+                TodayTaskEntryItem(id: UUID(), title: L10n.s("完成英语阅读"), isCompleted: false, isPriority: true),
+                TodayTaskEntryItem(id: UUID(), title: L10n.s("力量训练"), isCompleted: false, isPriority: false)
             ],
             completedCount: 0,
             privacyMode: false,

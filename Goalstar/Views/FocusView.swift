@@ -42,18 +42,18 @@ struct FocusView: View {
     }
 
     private var statusLabel: String {
-        if store.isFocusRunning { return "专注中" }
+        if store.isFocusRunning { return L10n.s("专注中") }
         if store.focusMode.isCountUp {
-            return store.focusElapsed > 0 ? "已暂停" : "准备开始"
+            return store.focusElapsed > 0 ? L10n.s("已暂停") : L10n.s("准备开始")
         }
         let full = store.focusTargetMinutes * 60
-        return store.focusRemaining < full ? "已暂停" : "准备开始"
+        return store.focusRemaining < full ? L10n.s("已暂停") : L10n.s("准备开始")
     }
 
     private var primaryFocusButtonTitle: String {
-        if store.isFocusRunning { return "暂停" }
-        if statusLabel == "已暂停" { return "继续" }
-        return "开始"
+        if store.isFocusRunning { return L10n.s("暂停") }
+        if statusLabel == L10n.s("已暂停") { return L10n.s("继续") }
+        return L10n.s("开始")
     }
 
     var body: some View {
@@ -62,8 +62,8 @@ struct FocusView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: GSSpacing.lg) {
                     GreetingBar(
-                        title: "专注时刻",
-                        subtitle: "保持节奏，完成今日投入",
+                        title: L10n.s("专注时刻"),
+                        subtitle: L10n.s("保持节奏，完成今日投入"),
                         reverse: true
                     )
 
@@ -107,19 +107,19 @@ struct FocusView: View {
     private var permissionBanner: some View {
         VStack(alignment: .leading, spacing: 8) {
             if liveActivityDenied {
-                Text("实时活动未开启")
+                Text(L10n.s("实时活动未开启"))
                     .font(GSFont.semibold(GSFont.lg))
                     .foregroundStyle(GSColor.textPrimary)
-                Text("锁屏/Dynamic Island 专注计时可能不可用。可在「设置 → Goalstar → 实时活动」中开启。")
+                Text(L10n.s("锁屏/Dynamic Island 专注计时可能不可用。可在「设置 → Goalstar → 实时活动」中开启。"))
                     .font(GSFont.semibold(GSFont.md))
                     .foregroundStyle(GSColor.textSecondary)
             }
             if notificationsDenied {
                 if liveActivityDenied { Divider().padding(.vertical, 4) }
-                Text("通知权限未开启")
+                Text(L10n.s("通知权限未开启"))
                     .font(GSFont.semibold(GSFont.lg))
                     .foregroundStyle(GSColor.textPrimary)
-                Text("倒计时结束时可能收不到提醒。可在「设置 → Goalstar → 通知」中开启。")
+                Text(L10n.s("倒计时结束时可能收不到提醒。可在「设置 → Goalstar → 通知」中开启。"))
                     .font(GSFont.semibold(GSFont.md))
                     .foregroundStyle(GSColor.textSecondary)
             }
@@ -139,13 +139,14 @@ struct FocusView: View {
     private var emptyGoalsHint: some View {
         EmptyStateCard(
             icon: .target,
-            title: "还没有目标",
-            message: "可以先自由专注，建议稍后再创建目标以便复盘。",
-            actionTitle: "去创建目标",
-            compact: true
-        ) {
-            store.openCreateSheet(mode: .goal)
-        }
+            title: L10n.s("还没有目标"),
+            message: L10n.s("可以先自由专注，建议稍后再创建目标以便复盘。"),
+            actionTitle: L10n.s("去创建目标"),
+            compact: true,
+            action: {
+                store.openCreateSheet(mode: .goal)
+            }
+        )
     }
 
     private var timerCard: some View {
@@ -186,7 +187,7 @@ struct FocusView: View {
                 Button {
                     store.requestFinishFocus(goals: goals)
                 } label: {
-                    Text("结束")
+                    Text(L10n.s("结束"))
                         .font(GSFont.semibold(GSFont.lg))
                         .foregroundStyle(canFinishFocus ? GSColor.textSecondary : GSColor.textSecondary)
                         .frame(width: 64, height: 40)
@@ -221,7 +222,7 @@ struct FocusView: View {
                 Button {
                     store.requestAbandonFocus()
                 } label: {
-                    Text("放弃")
+                    Text(L10n.s("放弃"))
                         .font(GSFont.semibold(GSFont.lg))
                         .foregroundStyle(canAbandonFocus ? GSColor.danger : GSColor.textSecondary)
                         .frame(width: 64, height: 40)
@@ -239,7 +240,7 @@ struct FocusView: View {
 
     private var modesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "选择专注模式")
+            SectionHeader(title: L10n.s("选择专注模式"))
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                 ForEach(FocusMode.allCases) { mode in
                     Button {
@@ -276,8 +277,8 @@ struct FocusView: View {
 
     private var customDurationSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "倒计时时长")
-            Stepper("\(store.focusTargetMinutes) 分钟", value: Binding(
+            SectionHeader(title: L10n.s("倒计时时长"))
+            Stepper(L10n.f("%d 分钟", store.focusTargetMinutes), value: Binding(
                 get: { store.focusTargetMinutes },
                 set: { newValue in
                     store.focusTargetMinutes = newValue
@@ -297,13 +298,13 @@ struct FocusView: View {
             HStack {
                 HStack(spacing: 8) {
                     Circle().fill(GSColor.brand).frame(width: 8, height: 8)
-                    Text("关联到目标")
+                    Text(L10n.s("关联到目标"))
                         .font(GSFont.semibold(GSFont.lg))
                         .foregroundStyle(GSColor.textPrimary)
                 }
                 Spacer()
                 Menu {
-                    Button("自由专注") {
+                    Button(L10n.s("自由专注")) {
                         store.selectedFocusGoalID = nil
                     }
                     ForEach(goals, id: \.id) { goal in
@@ -321,11 +322,11 @@ struct FocusView: View {
                     Text("\(goal.emoji) \(goal.name)")
                         .font(GSFont.semibold(GSFont.lg))
                         .foregroundStyle(GSColor.textPrimary)
-                    Text("已达成 \(Int(goal.progress * 100))%")
+                    Text(L10n.f("已达成 %d%%", Int(goal.progress * 100)))
                         .font(GSFont.semibold(GSFont.sm))
                         .foregroundStyle(GSColor.textSecondary)
                     Spacer()
-                    Text("第 \(goal.currentDay) / \(goal.totalDays) 天")
+                    Text(L10n.f("第 %d / %d 天", goal.currentDay, goal.totalDays))
                         .font(GSFont.semibold(GSFont.sm))
                         .foregroundStyle(GSColor.textSecondary)
                 }
@@ -333,7 +334,7 @@ struct FocusView: View {
                 .background(GSColor.bgTertiary)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             } else {
-                Text("自由专注（不关联目标）")
+                Text(L10n.s("自由专注（不关联目标）"))
                     .font(GSFont.semibold(GSFont.md))
                     .foregroundStyle(GSColor.textSecondary)
                     .padding(12)
@@ -347,21 +348,21 @@ struct FocusView: View {
 
     private var summaryRow: some View {
         HStack(spacing: 10) {
-            MetricCard(icon: .chartPie, value: GSFormat.minutesLabel(todayMinutes), label: "今日专注")
-            MetricCard(icon: .timer, value: "\(sessions.filter { Calendar.current.isDateInToday($0.startedAt) && $0.isCompleted }.count)", label: "今日次数", tint: GSColor.accent)
-            MetricCard(icon: .checkCircle, value: GSFormat.minutesLabel(sessions.filter(\.isCompleted).prefix(7).reduce(0) { $0 + $1.minutes }), label: "近7天", tint: GSColor.success)
+            MetricCard(icon: .chartPie, value: GSFormat.minutesLabel(todayMinutes), label: L10n.s("今日专注"))
+            MetricCard(icon: .timer, value: "\(sessions.filter { Calendar.current.isDateInToday($0.startedAt) && $0.isCompleted }.count)", label: L10n.s("今日次数"), tint: GSColor.accent)
+            MetricCard(icon: .checkCircle, value: GSFormat.minutesLabel(sessions.filter(\.isCompleted).prefix(7).reduce(0) { $0 + $1.minutes }), label: L10n.s("近7天"), tint: GSColor.success)
         }
     }
 
     private var recentRecords: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "最近记录")
+            SectionHeader(title: L10n.s("最近记录"))
             let completed = sessions.filter(\.isCompleted)
             if completed.isEmpty {
                 EmptyStateCard(
                     icon: .clock,
-                    title: "暂无专注记录",
-                    message: "完成一次专注后，记录会出现在这里",
+                    title: L10n.s("暂无专注记录"),
+                    message: L10n.s("完成一次专注后，记录会出现在这里"),
                     compact: true
                 )
             } else {
@@ -372,10 +373,10 @@ struct FocusView: View {
                             GSIcon(name: .clock, size: 14, color: GSColor.brand)
                         }
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(session.goal.map { "\($0.emoji) \($0.name)" } ?? "自由专注")
+                            Text(session.goal.map { "\($0.emoji) \($0.name)" } ?? L10n.s("自由专注"))
                                 .font(GSFont.semibold(GSFont.lg))
                                 .foregroundStyle(GSColor.textPrimary)
-                            Text("\(session.mode.title) · \(session.minutes) 分钟")
+                            Text(L10n.f("%@ · %d 分钟", session.mode.title, session.minutes))
                                 .font(GSFont.semibold(GSFont.sm))
                                 .foregroundStyle(GSColor.textSecondary)
                         }

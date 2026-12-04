@@ -5,7 +5,13 @@ import SwiftUI
 enum CreateFormMode: String, CaseIterable, Identifiable {
     case task, goal
     var id: String { rawValue }
-    var title: String { self == .task ? "新建任务" : "新建目标" }
+    var title: String { self == .task ? L10n.s("新建任务") : L10n.s("新建目标") }
+    var segmentTitle: String { self == .task ? L10n.s("任务") : L10n.s("createSheet.segment.goal") }
+}
+
+enum CreateSheetEntry: Equatable {
+    case standard
+    case oneLiner
 }
 
 enum TaskStatus: String, Codable, CaseIterable {
@@ -25,11 +31,34 @@ enum GoalMeasure: String, Codable, CaseIterable {
 
     var title: String {
         switch self {
-        case .tasks: return "任务数"
-        case .checkIns: return "打卡"
-        case .focus: return "专注"
-        case .manual: return "手动"
+        case .tasks: return L10n.s("任务数")
+        case .checkIns: return L10n.s("打卡")
+        case .focus: return L10n.s("专注")
+        case .manual: return L10n.s("手动")
         }
+    }
+}
+
+enum DefaultDisplayName {
+    static let canonical = "朋友"
+    static let builtIns: Set<String> = ["朋友", "Friend", "友達", "友だち"]
+
+    static var localized: String { L10n.s("朋友") }
+
+    static func resolved(_ stored: String) -> String {
+        let trimmed = stored.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || builtIns.contains(trimmed) {
+            return localized
+        }
+        return trimmed
+    }
+
+    static func storageValue(for edited: String) -> String {
+        let trimmed = edited.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || builtIns.contains(trimmed) {
+            return canonical
+        }
+        return trimmed
     }
 }
 
@@ -39,7 +68,7 @@ final class UserProfile {
     var displayName: String
     var updatedAt: Date
 
-    init(displayName: String = "朋友") {
+    init(displayName: String = DefaultDisplayName.canonical) {
         self.id = UUID()
         self.displayName = displayName
         self.updatedAt = Date()
@@ -140,6 +169,7 @@ final class GoalMilestone {
     var completedAt: Date?
     var startDate: Date?
     var endDate: Date?
+    var summary: String = ""
     var goal: Goal?
 
     init(
@@ -148,6 +178,7 @@ final class GoalMilestone {
         isCompleted: Bool = false,
         startDate: Date? = nil,
         endDate: Date? = nil,
+        summary: String = "",
         goal: Goal? = nil
     ) {
         self.id = UUID()
@@ -155,6 +186,7 @@ final class GoalMilestone {
         self.order = order
         self.isCompleted = isCompleted
         self.completedAt = isCompleted ? Date() : nil
+        self.summary = summary
         self.goal = goal
         Self.applyDateRange(start: startDate, end: endDate) { s, e in
             self.startDate = s
@@ -379,10 +411,10 @@ enum FocusMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .pomodoro: return "番茄 25"
-        case .countUp: return "正计时"
-        case .deep: return "深度 45"
-        case .custom: return "倒计时"
+        case .pomodoro: return L10n.s("番茄 25")
+        case .countUp: return L10n.s("正计时")
+        case .deep: return L10n.s("深度 45")
+        case .custom: return L10n.s("倒计时")
         }
     }
 

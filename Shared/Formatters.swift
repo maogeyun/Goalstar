@@ -7,9 +7,9 @@ enum DataPeriod: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .week: return "本周"
-        case .month: return "本月"
-        case .year: return "本年"
+        case .week: return L10n.s("本周")
+        case .month: return L10n.s("本月")
+        case .year: return L10n.s("本年")
         }
     }
 }
@@ -20,23 +20,32 @@ enum GSFormat {
     static func greeting(for date: Date = Date()) -> String {
         let hour = calendar.component(.hour, from: date)
         switch hour {
-        case 5..<12: return "早上好"
-        case 12..<18: return "下午好"
-        default: return "晚上好"
+        case 5..<12: return L10n.s("早上好")
+        case 12..<18: return L10n.s("下午好")
+        default: return L10n.s("晚上好")
         }
     }
 
+    static func greetingLine(name: String, for date: Date = Date()) -> String {
+        L10n.f("%@，%@", greeting(for: date), name)
+    }
+
     static func dateLine(_ date: Date = Date()) -> String {
+        let language = AppLanguagePreference.current
         let f = DateFormatter()
-        f.locale = Locale(identifier: "zh_CN")
-        f.dateFormat = "M月d日 EEEE"
+        f.locale = language.locale
+        if language == .zhHans {
+            f.dateFormat = "M月d日 EEEE"
+            return f.string(from: date)
+                .replacingOccurrences(of: "星期", with: "周")
+        }
+        f.setLocalizedDateFormatFromTemplate("MdEEEE")
         return f.string(from: date)
-            .replacingOccurrences(of: "星期", with: "周")
     }
 
     static func shortDate(_ date: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "zh_CN")
+        f.locale = AppLanguagePreference.current.locale
         f.dateFormat = "M.d"
         return f.string(from: date)
     }
@@ -57,7 +66,7 @@ enum GSFormat {
 
     static func time(_ date: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "zh_CN")
+        f.locale = AppLanguagePreference.current.locale
         f.dateFormat = "HH:mm"
         return f.string(from: date)
     }
@@ -72,19 +81,19 @@ enum GSFormat {
     }
 
     static func focusChip(_ minutes: Int) -> String {
-        "专注 \(minutes) 分钟"
+        L10n.f("专注 %d 分钟", minutes)
     }
 
     static func hoursLabel(_ minutes: Int) -> String {
         if minutes < 60 {
-            return "\(minutes) 分钟"
+            return L10n.f("%d 分钟", minutes)
         }
         let h = minutes / 60
         let m = minutes % 60
         if m == 0 {
-            return "\(h) 小时"
+            return L10n.f("%d 小时", h)
         }
-        return "\(h) 小时 \(m) 分钟"
+        return L10n.f("%d 小时 %d 分钟", h, m)
     }
 
     static func timer(_ seconds: Int) -> String {
@@ -175,14 +184,14 @@ enum Metrics {
 
     static func weeklyReviewAdvice(completionRate: Int, focusMinutes: Int) -> String {
         if completionRate < 50 {
-            return "本周完成率偏低，建议下周减少今日任务数量，先保证主目标推进。"
+            return L10n.s("本周完成率偏低，建议下周减少今日任务数量，先保证主目标推进。")
         }
         if completionRate >= 80 {
-            return "完成节奏很好。下周可以继续巩固主目标，并适当拉开阶段计划。"
+            return L10n.s("完成节奏很好。下周可以继续巩固主目标，并适当拉开阶段计划。")
         }
         if focusMinutes < 60 {
-            return "专注投入偏少，试试每天固定一段 25 分钟番茄，建立稳定节奏。"
+            return L10n.s("专注投入偏少，试试每天固定一段 25 分钟番茄，建立稳定节奏。")
         }
-        return "保持当前节奏，优先完成置顶与锁屏上的三件事即可。"
+        return L10n.s("保持当前节奏，优先完成置顶与锁屏上的三件事即可。")
     }
 }

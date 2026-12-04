@@ -125,6 +125,7 @@ struct DatePickerFormRow: View {
             picker
                 .labelsHidden()
                 .tint(GSColor.brand)
+                .environment(\.locale, AppLanguagePreference.current.locale)
                 .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, 12)
@@ -257,21 +258,21 @@ struct TaskCardView: View {
                             .lineLimit(1)
                         if task.status == .inProgress {
                             CategoryTag(
-                                text: "进行中",
+                                text: L10n.s("进行中"),
                                 color: GSColor.brand,
                                 background: GSColor.brandLight,
                                 compact: true
                             )
                         } else if isDone {
                             CategoryTag(
-                                text: "已完成",
+                                text: L10n.s("已完成"),
                                 color: GSColor.successDark,
                                 background: GSColor.successLight,
                                 compact: true
                             )
                         } else if isSkipped {
                             CategoryTag(
-                                text: "已跳过",
+                                text: L10n.s("已跳过"),
                                 color: GSColor.textSecondary,
                                 background: GSColor.bgTertiary,
                                 compact: true
@@ -401,7 +402,7 @@ struct GoalCardView: View {
 
             if !compact {
                 HStack {
-                    Text("第 \(goal.currentDay) / \(goal.totalDays) 天")
+                    Text(L10n.f("第 %d / %d 天", goal.currentDay, goal.totalDays))
                         .font(GSFont.semibold(GSFont.md))
                         .foregroundStyle(GSColor.textSecondary)
                     Spacer()
@@ -468,6 +469,8 @@ struct EmptyStateCard: View {
     var title: String
     var message: String
     var actionTitle: String? = nil
+    var secondaryActionTitle: String? = nil
+    var secondaryAction: (() -> Void)? = nil
     var compact: Bool = false
     var embedded: Bool = false
     var action: (() -> Void)? = nil
@@ -500,6 +503,9 @@ struct EmptyStateCard: View {
                     .buttonStyle(.plain)
                 } else {
                     PrimaryButton(title: actionTitle, action: action)
+                    if let secondaryActionTitle, let secondaryAction {
+                        OutlineActionButton(title: secondaryActionTitle, action: secondaryAction)
+                    }
                 }
             }
         }
@@ -533,8 +539,9 @@ struct InsetStatBlock: View {
             Text(label)
                 .font(GSFont.semibold(GSFont.sm))
                 .foregroundStyle(GSColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(GSSpacing.md)
         .background(GSColor.bgTertiary)
         .clipShape(RoundedRectangle(cornerRadius: GSRadius.control, style: .continuous))
@@ -564,6 +571,7 @@ struct PrimaryButton: View {
     var title: String
     var icon: GSIconName? = nil
     var filled: Bool = true
+    var height: CGFloat = 50
     var action: () -> Void
 
     var body: some View {
@@ -577,7 +585,7 @@ struct PrimaryButton: View {
             }
             .foregroundStyle(filled ? Color.white : GSColor.brand)
             .frame(maxWidth: .infinity)
-            .frame(height: 50)
+            .frame(height: height)
             .background(filled ? GSColor.brand : GSColor.brandLight.opacity(0.35))
             .overlay(
                 RoundedRectangle(cornerRadius: GSRadius.panel, style: .continuous)
@@ -605,7 +613,7 @@ struct FABButton: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("新建")
+        .accessibilityLabel(L10n.s("新建"))
     }
 }
 

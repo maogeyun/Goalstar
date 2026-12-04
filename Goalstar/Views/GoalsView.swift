@@ -35,8 +35,8 @@ struct GoalsView: View {
                         GoalsPageSkeleton()
                     } else {
                         GreetingBar(
-                            title: "我的目标",
-                            subtitle: "共 \(active.count) 个进行中 · \(completed.count) 个已归档",
+                            title: L10n.s("我的目标"),
+                            subtitle: L10n.f("共 %d 个进行中 · %d 个已归档", active.count, completed.count),
                             reverse: true
                         )
 
@@ -45,7 +45,7 @@ struct GoalsView: View {
                         } else {
                             overviewCard
                             VStack(alignment: .leading, spacing: 12) {
-                                SectionHeader(title: "进行中的目标")
+                                SectionHeader(title: L10n.s("进行中的目标"))
                                 ForEach(active, id: \.id) { goal in
                                     Button {
                                         detailGoalID = goal.id
@@ -57,13 +57,13 @@ struct GoalsView: View {
                                         Button {
                                             store.setPrimaryGoal(goal, context: context, goals: goals)
                                         } label: {
-                                            Label("设为主要目标", systemImage: "star")
+                                            Label(L10n.s("设为主要目标"), systemImage: "star")
                                         }
                                         Button(role: .destructive) {
                                             pendingArchiveGoalID = goal.id
                                             showArchiveConfirm = true
                                         } label: {
-                                            Label("归档", systemImage: "archivebox")
+                                            Label(L10n.s("归档"), systemImage: "archivebox")
                                         }
                                     }
                                 }
@@ -72,7 +72,7 @@ struct GoalsView: View {
 
                         if !completed.isEmpty {
                             VStack(alignment: .leading, spacing: 12) {
-                                SectionHeader(title: "已归档的目标")
+                                SectionHeader(title: L10n.s("已归档的目标"))
                                 ForEach(completed, id: \.id) { goal in
                                     Button {
                                         detailGoalID = goal.id
@@ -128,18 +128,18 @@ struct GoalsView: View {
             }
         }
         .confirmationDialog(
-            "归档后目标将移至已归档列表",
+            L10n.s("归档后目标将移至已归档列表"),
             isPresented: $showArchiveConfirm,
             titleVisibility: .visible
         ) {
-            Button("归档目标", role: .destructive) {
+            Button(L10n.s("归档目标"), role: .destructive) {
                 if let id = pendingArchiveGoalID,
                    let goal = goals.first(where: { $0.id == id }) {
                     store.archiveGoal(goal, context: context)
                 }
                 pendingArchiveGoalID = nil
             }
-            Button("取消", role: .cancel) {
+            Button(L10n.s("取消"), role: .cancel) {
                 pendingArchiveGoalID = nil
             }
         }
@@ -148,29 +148,31 @@ struct GoalsView: View {
     private var emptyState: some View {
         EmptyStateCard(
             icon: .target,
-            title: "还没有进行中的目标",
-            message: "创建目标后，今日任务会更有方向",
-            actionTitle: "创建目标"
-        ) {
-            store.openCreateSheet(mode: .goal)
-        }
+            title: L10n.s("还没有进行中的目标"),
+            message: L10n.s("创建目标后，今日任务会更有方向"),
+            actionTitle: L10n.s("创建目标"),
+            action: {
+                store.openCreateSheet(mode: .goal)
+            }
+        )
         .padding(.top, 40)
     }
 
     private var overviewCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                SectionHeader(title: "目标总览")
+                SectionHeader(title: L10n.s("目标总览"))
                 Spacer()
-                Text("本周 \(active.first.map { Int($0.weeklyRate * 100) } ?? 0)%")
+                Text(L10n.f("本周 %d%%", active.first.map { Int($0.weeklyRate * 100) } ?? 0))
                     .font(GSFont.semibold(GSFont.base))
                     .foregroundStyle(GSColor.textSecondary)
             }
-            HStack(spacing: GSSpacing.sm) {
-                InsetStatBlock(value: "\(active.count)", label: "进行中")
-                InsetStatBlock(value: "\(completed.count)", label: "已归档")
-                InsetStatBlock(value: "\(goals.count)", label: "全部")
+            HStack(alignment: .top, spacing: GSSpacing.sm) {
+                InsetStatBlock(value: "\(active.count)", label: L10n.s("进行中"))
+                InsetStatBlock(value: "\(completed.count)", label: L10n.s("已归档"))
+                InsetStatBlock(value: "\(goals.count)", label: L10n.s("全部"))
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .gsCard(radius: GSRadius.panel, padding: 16)
     }
@@ -186,12 +188,12 @@ struct GoalsView: View {
                     .font(GSFont.semibold(GSFont.xl))
                     .foregroundStyle(GSColor.textPrimary)
                 HStack(spacing: 6) {
-                    Text("进度 \(Int(goal.progress * 100))%")
+                    Text(L10n.f("进度 %d%%", Int(goal.progress * 100)))
                         .font(GSFont.semibold(GSFont.sm))
                         .foregroundStyle(GSColor.textSecondary)
                     Circle().fill(GSColor.textSecondary).frame(width: 4, height: 4)
                     if let date = goal.completedAt {
-                        Text("归档于 \(GSFormat.shortDate(date))")
+                        Text(L10n.f("归档于 %@", GSFormat.shortDate(date)))
                             .font(GSFont.semibold(GSFont.sm))
                             .foregroundStyle(GSColor.textSecondary)
                     }

@@ -68,8 +68,8 @@ struct DataView: View {
                         DataPageSkeleton()
                     } else {
                         GreetingBar(
-                            title: "数据洞察",
-                            subtitle: "用数据看见坚持的力量",
+                            title: L10n.s("数据洞察"),
+                            subtitle: L10n.s("用数据看见坚持的力量"),
                             reverse: true
                         )
 
@@ -77,12 +77,13 @@ struct DataView: View {
                         if isEmptyPeriod {
                             EmptyStateCard(
                                 icon: .barChart,
-                                title: "这个周期还没有数据",
-                                message: "去今日完成第一件事，数据会在这里生长。",
-                                actionTitle: "去今日"
-                            ) {
-                                store.selectedTab = .today
-                            }
+                                title: L10n.s("这个周期还没有数据"),
+                                message: L10n.s("去今日完成第一件事，数据会在这里生长。"),
+                                actionTitle: L10n.s("去今日"),
+                                action: {
+                                    store.selectedTab = .today
+                                }
+                            )
                         } else {
                             metricsGrid
                             reviewCard
@@ -162,18 +163,18 @@ struct DataView: View {
 
     private var metricsGrid: some View {
         HStack(spacing: 10) {
-            bigMetric(icon: .clock, value: GSFormat.minutesLabel(focusMinutes), label: "专注总时长", tint: GSColor.brand)
-            bigMetric(icon: .check, value: "\(completedTasksCount) 个", label: "完成任务", tint: GSColor.success)
-            bigMetric(icon: .percent, value: "\(completionRate)%", label: "完成率", tint: GSColor.accent)
+            bigMetric(icon: .clock, value: GSFormat.minutesLabel(focusMinutes), label: L10n.s("专注总时长"), tint: GSColor.brand)
+            bigMetric(icon: .check, value: L10n.f("%d 个", completedTasksCount), label: L10n.s("完成任务"), tint: GSColor.success)
+            bigMetric(icon: .percent, value: "\(completionRate)%", label: L10n.s("完成率"), tint: GSColor.accent)
         }
     }
 
     private var reviewCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(store.dataPeriod == .week ? "本周复盘" : "\(store.dataPeriod.title)复盘")
+            Text(store.dataPeriod == .week ? L10n.s("本周复盘") : L10n.f("%@复盘", store.dataPeriod.title))
                 .font(GSFont.semibold(GSFont.xl))
                 .foregroundStyle(GSColor.textPrimary)
-            Text("完成 \(completedTasksCount) 个任务 · 专注 \(GSFormat.hoursLabel(focusMinutes))")
+            Text(L10n.f("完成 %d 个任务 · 专注 %@", completedTasksCount, GSFormat.hoursLabel(focusMinutes)))
                 .font(GSFont.semibold(GSFont.md))
                 .foregroundStyle(GSColor.textSecondary)
             Text(reviewAdvice)
@@ -191,7 +192,7 @@ struct DataView: View {
                 GSIcon(name: .timer, size: 16, color: GSColor.brand)
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text("最高效时段")
+                Text(L10n.s("最高效时段"))
                     .font(GSFont.semibold(GSFont.md))
                     .foregroundStyle(GSColor.textSecondary)
                 Text(String(format: "%02d:00–%02d:00", hour, end))
@@ -223,11 +224,11 @@ struct DataView: View {
     private var trendCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("近7天专注趋势")
+                Text(L10n.s("近7天专注趋势"))
                     .font(GSFont.semibold(GSFont.xl))
                     .foregroundStyle(GSColor.textPrimary)
                 Spacer()
-                Text("固定近7天")
+                Text(L10n.s("固定近7天"))
                     .font(GSFont.semibold(GSFont.sm))
                     .foregroundStyle(GSColor.textSecondary)
             }
@@ -237,7 +238,7 @@ struct DataView: View {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
                             .fill(value > 0 ? (idx == todayWeekdayIndex ? GSColor.brand : GSColor.brand200) : GSColor.bgTertiary)
                             .frame(width: 20, height: max(20, 20 + value * 60))
-                        Text(["一", "二", "三", "四", "五", "六", "日"][idx])
+                        Text([L10n.s("一"), L10n.s("二"), L10n.s("三"), L10n.s("四"), L10n.s("五"), L10n.s("六"), L10n.s("日")][idx])
                             .font(GSFont.semibold(10))
                             .foregroundStyle(GSColor.textSecondary)
                     }
@@ -251,13 +252,13 @@ struct DataView: View {
 
     private var rankingSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "目标进度排行")
+            SectionHeader(title: L10n.s("目标进度排行"))
             let ranked = goals.filter { !$0.isCompleted }.sorted { $0.progress > $1.progress }
             if ranked.isEmpty {
                 EmptyStateCard(
                     icon: .target,
-                    title: "暂无目标排行",
-                    message: "创建目标后可在此查看进度排行",
+                    title: L10n.s("暂无目标排行"),
+                    message: L10n.s("创建目标后可在此查看进度排行"),
                     compact: true
                 )
             } else {

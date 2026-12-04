@@ -77,7 +77,7 @@ struct TodayPageSkeleton: View {
                 }
             }
         }
-        .accessibilityLabel("正在刷新今日数据")
+        .accessibilityLabel(L10n.s("正在刷新今日数据"))
     }
 
     private var taskRowSkeleton: some View {
@@ -123,7 +123,7 @@ struct GoalsPageSkeleton: View {
                 }
             }
         }
-        .accessibilityLabel("正在刷新目标列表")
+        .accessibilityLabel(L10n.s("正在刷新目标列表"))
     }
 
     private var goalCardSkeleton: some View {
@@ -203,7 +203,7 @@ struct DataPageSkeleton: View {
                 }
             }
         }
-        .accessibilityLabel("正在刷新数据洞察")
+        .accessibilityLabel(L10n.s("正在刷新数据洞察"))
     }
 
     private var metricSkeleton: some View {

@@ -235,9 +235,9 @@ enum Persistence {
         guard goalCount == 0 else { return }
 
         let english = Goal(
-            name: "系统学习英语",
+            name: L10n.s("系统学习英语"),
             emoji: "📖",
-            category: "语言学习",
+            category: L10n.s("语言学习"),
             accentHex: 0x4F46E5,
             totalDays: 30,
             currentDay: 12,
@@ -245,27 +245,27 @@ enum Persistence {
             isPrimary: true
         )
         let marathon = Goal(
-            name: "准备半程马拉松",
+            name: L10n.s("准备半程马拉松"),
             emoji: "💪",
-            category: "身体健康",
+            category: L10n.s("身体健康"),
             accentHex: 0x10B981,
             totalDays: 60,
             currentDay: 45,
             weeklyRate: 0.75
         )
         let design = Goal(
-            name: "个人星图设计集",
+            name: L10n.s("个人星图设计集"),
             emoji: "🎯",
-            category: "职业作品",
+            category: L10n.s("职业作品"),
             accentHex: 0xA855F7,
             totalDays: 45,
             currentDay: 9,
             weeklyRate: 0.4
         )
         let completed = Goal(
-            name: "完成 30 天早起挑战",
+            name: L10n.s("完成 30 天早起挑战"),
             emoji: "✅",
-            category: "生活习惯",
+            category: L10n.s("生活习惯"),
             accentHex: 0x10B981,
             totalDays: 30,
             currentDay: 30,
@@ -287,7 +287,7 @@ enum Persistence {
 
         let milestones = [
             GoalMilestone(
-                title: "打好词汇基础",
+                title: L10n.s("打好词汇基础"),
                 order: 0,
                 isCompleted: true,
                 startDate: Calendar.current.date(byAdding: .day, value: -14, to: today),
@@ -295,14 +295,14 @@ enum Persistence {
                 goal: english
             ),
             GoalMilestone(
-                title: "完成精读训练",
+                title: L10n.s("完成精读训练"),
                 order: 1,
                 startDate: today,
                 endDate: twoWeeks,
                 goal: english
             ),
             GoalMilestone(
-                title: "模拟口语考试",
+                title: L10n.s("模拟口语考试"),
                 order: 2,
                 startDate: twoWeeks,
                 endDate: monthLater,
@@ -313,9 +313,9 @@ enum Persistence {
 
         let readingMilestone = milestones[1]
         let tasks: [(String, Int, Bool, Goal, GoalMilestone?, Int, Date, Date)] = [
-            ("完成英语阅读精读篇章", 25, true, english, readingMilestone, 0, today, weekLater),
-            ("完成核心力量训练", 40, false, marathon, nil, 1, today, today),
-            ("整理本周星图草图", 30, false, design, nil, 2, today, threeWeeks)
+            (L10n.s("完成英语阅读精读篇章"), 25, true, english, readingMilestone, 0, today, weekLater),
+            (L10n.s("完成核心力量训练"), 40, false, marathon, nil, 1, today, today),
+            (L10n.s("整理本周星图草图"), 30, false, design, nil, 2, today, threeWeeks)
         ]
         for (title, mins, priority, goal, milestone, order, start, end) in tasks {
             let t = TaskItem(

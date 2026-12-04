@@ -10,11 +10,11 @@ enum FocusEndNotifier {
         cancel()
         let interval = max(1, seconds)
         let content = UNMutableNotificationContent()
-        content.title = "专注时间到"
+        content.title = L10n.s("专注时间到")
         if let goalName, !goalName.isEmpty {
-            content.body = "「\(goalName)」的倒计时已结束，回来结束本轮专注吧"
+            content.body = L10n.f("「%@」的倒计时已结束，回来结束本轮专注吧", goalName)
         } else {
-            content.body = "本轮倒计时已结束，回来结束本轮专注吧"
+            content.body = L10n.s("本轮倒计时已结束，回来结束本轮专注吧")
         }
         content.sound = .default
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(interval), repeats: false)

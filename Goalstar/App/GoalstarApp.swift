@@ -18,6 +18,7 @@ final class AppNotificationDelegate: NSObject, UNUserNotificationCenterDelegate 
 @main
 struct GoalstarApp: App {
     @StateObject private var store = AppStore()
+    @StateObject private var languageStore = AppLanguageStore()
     @State private var showSplash = true
     private let container = Persistence.makeContainer()
     private let notificationDelegate = AppNotificationDelegate()
@@ -28,6 +29,11 @@ struct GoalstarApp: App {
         let tabBar = UITabBar.appearance()
         tabBar.tintColor = UIColor(GSColor.brandDeep)
         tabBar.unselectedItemTintColor = UIColor(Color(hex: 0x1A1A1A))
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-skipSplash") {
+            _showSplash = State(initialValue: false)
+        }
+        #endif
     }
 
     var body: some Scene {
@@ -35,6 +41,9 @@ struct GoalstarApp: App {
             ZStack {
                 RootTabView()
                     .environmentObject(store)
+                    .environmentObject(languageStore)
+                    .environment(\.locale, languageStore.language.locale)
+                    .id(languageStore.language)
                     .modelContainer(container)
                     .preferredColorScheme(.light)
                     .opacity(showSplash ? 0 : 1)
@@ -59,8 +68,18 @@ struct GoalstarApp: App {
                 store.loadProfile(context: container.mainContext)
                 store.startStoreKit()
                 store.refreshReminderBodies(context: container.mainContext)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
+                let finishLaunch: () -> Void = {
                     showSplash = false
+                    #if DEBUG
+                    if ProcessInfo.processInfo.arguments.contains("-openCreateGoal") {
+                        store.openCreateSheet(mode: .goal)
+                    }
+                    #endif
+                }
+                if showSplash {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.9, execute: finishLaunch)
+                } else {
+                    DispatchQueue.main.async(execute: finishLaunch)
                 }
             }
         }
@@ -82,8 +101,36 @@ struct GoalstarApp: App {
             Persistence.seedDemoData(context: context)
         }
         #endif
+        #if GOALSTAR_TEMPLATE_DRAFT_ENTRY
+        GoalstarTemplateDraftHook.arm(args)
+        #endif
     }
 }
+
+#if GOALSTAR_TEMPLATE_DRAFT_ENTRY
+/// Compiled only for the Debug configuration via GOALSTAR_TEMPLATE_DRAFT_ENTRY.
+/// Release does not define that condition. Without the launch argument, Debug stays on the product path.
+enum GoalstarTemplateDraftHook {
+    static let argument = "-goalstar-uitest-template-drafts"
+    static let regenSuiteName = "goalstar.uitest.regen"
+    static let entryIdentifier = "goalstar.uitest.template-drafts"
+    /// Long enough for a UI test to tap Cancel while 「正在生成草稿…」 is up.
+    static let cancelWindowNanoseconds: UInt64 = 750_000_000
+
+    private(set) static var isEnabled = false
+
+    static func arm(_ arguments: [String]) {
+        isEnabled = arguments.contains(argument)
+    }
+
+    static let regenDefaults: UserDefaults = {
+        guard let defaults = UserDefaults(suiteName: regenSuiteName) else {
+            preconditionFailure("uitest regen suite unavailable")
+        }
+        return defaults
+    }()
+}
+#endif
 
 struct RootTabView: View {
     @EnvironmentObject private var store: AppStore
@@ -92,6 +139,7 @@ struct RootTabView: View {
     @Query(filter: #Predicate<Goal> { !$0.isCompleted }, sort: \Goal.createdAt)
     private var goals: [Goal]
     @Query(sort: \TaskItem.sortOrder) private var tasks: [TaskItem]
+    @State private var createSheetDetent: PresentationDetent = .large
 
     var body: some View {
         rootTabView
@@ -112,15 +160,24 @@ struct RootTabView: View {
             store.consumePendingEndFocusFromLiveActivity(goals: goals)
         }
         .sheet(isPresented: $store.showCreateSheet, onDismiss: {
+            let goalID = store.consumePendingGoalDetail()
             store.clearCreateSheetPreferences()
             DispatchQueue.main.async {
+                if let goalID {
+                    store.selectedTab = .goals
+                    store.selectedGoalID = goalID
+                    DispatchQueue.main.async {
+                        store.showGoalDetail = true
+                    }
+                }
                 store.presentPendingProPaywallIfNeeded()
                 store.presentPendingCreateSheetIfNeeded()
             }
         }) {
             CreateSheet()
                 .environmentObject(store)
-                .presentationDetents([.large, .medium])
+                .presentationDetents([.medium, .large], selection: $createSheetDetent)
+                .onAppear { createSheetDetent = .large }
         }
         .sheet(isPresented: $store.showProPaywall) {
             ProPaywallSheet()
@@ -142,11 +199,11 @@ struct RootTabView: View {
                 store.presentPendingCreateSheetIfNeeded()
             }
         }
-        .alert("数据提示", isPresented: Binding(
+        .alert(L10n.s("数据提示"), isPresented: Binding(
             get: { store.lastSaveError != nil },
             set: { if !$0 { store.lastSaveError = nil } }
         )) {
-            Button("知道了", role: .cancel) {
+            Button(L10n.s("知道了"), role: .cancel) {
                 store.lastSaveError = nil
             }
         } message: {
@@ -155,51 +212,51 @@ struct RootTabView: View {
             }
         }
         .confirmationDialog(
-            "当前有进行中的专注，是否放弃并开始新的专注？",
+            L10n.s("当前有进行中的专注，是否放弃并开始新的专注？"),
             isPresented: $store.showInterruptFocusConfirm,
             titleVisibility: .visible
         ) {
-            Button("放弃并开始", role: .destructive) {
+            Button(L10n.s("放弃并开始"), role: .destructive) {
                 store.confirmInterruptFocus(andStartPendingTask: true, allTasks: tasks)
             }
-            Button("取消", role: .cancel) {
+            Button(L10n.s("取消"), role: .cancel) {
                 store.cancelInterruptFocus()
             }
         }
-        .confirmationDialog("确定放弃本次专注？", isPresented: $store.showAbandonFocusConfirm, titleVisibility: .visible) {
-            Button("放弃", role: .destructive) {
+        .confirmationDialog(L10n.s("确定放弃本次专注？"), isPresented: $store.showAbandonFocusConfirm, titleVisibility: .visible) {
+            Button(L10n.s("放弃"), role: .destructive) {
                 store.abandonFocus()
             }
-            Button("取消", role: .cancel) {}
+            Button(L10n.s("取消"), role: .cancel) {}
         } message: {
-            Text("未保存的计时时长将不会写入记录。")
+            Text(L10n.s("未保存的计时时长将不会写入记录。"))
         }
         .confirmationDialog(
-            store.activeFocusTaskTitle == nil ? "结束本次专注？" : "结束专注并处理任务",
+            store.activeFocusTaskTitle == nil ? L10n.s("结束本次专注？") : L10n.s("结束专注并处理任务"),
             isPresented: $store.showFinishFocusConfirm,
             titleVisibility: .visible
         ) {
             if store.activeFocusTaskTitle != nil {
-                Button("结束并完成任务") {
+                Button(L10n.s("结束并完成任务")) {
                     store.finishFocus(completeTask: true, context: context, goals: goals, tasks: tasks)
                 }
-                Button("仅结束专注") {
+                Button(L10n.s("仅结束专注")) {
                     store.finishFocus(completeTask: false, context: context, goals: goals, tasks: tasks)
                 }
             } else {
-                Button("结束并保存记录") {
+                Button(L10n.s("结束并保存记录")) {
                     store.finishFocus(completeTask: false, context: context, goals: goals, tasks: tasks)
                 }
             }
-            Button("放弃本次", role: .destructive) {
+            Button(L10n.s("放弃本次"), role: .destructive) {
                 store.abandonFocus()
             }
-            Button("取消", role: .cancel) {}
+            Button(L10n.s("取消"), role: .cancel) {}
         } message: {
             if let title = store.activeFocusTaskTitle {
-                Text("当前任务：\(title)")
+                Text(L10n.f("当前任务：%@", title))
             } else {
-                Text("已计时时长将写入专注记录")
+                Text(L10n.s("已计时时长将写入专注记录"))
             }
         }
     }

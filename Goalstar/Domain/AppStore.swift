@@ -11,6 +11,7 @@ final class AppStore: ObservableObject {
     @Published var selectedTab: AppTab = .today
     @Published var showCreateSheet = false
     @Published var createSheetMode: CreateFormMode = .task
+    @Published var createSheetEntry: CreateSheetEntry = .standard
     @Published var createSheetScheduledDate: Date = Calendar.current.startOfDay(for: Date())
     @Published var createSheetPreferredGoalID: UUID?
     @Published var pendingCreateAfterDismiss = false
@@ -23,7 +24,9 @@ final class AppStore: ObservableObject {
     @Published var selectedFocusGoalID: UUID?
     @Published var dataPeriod: DataPeriod = .week
     @Published var widgetGuideDismissed: Bool = AppConstants.sharedDefaults.bool(forKey: AppConstants.widgetGuideDismissedKey)
-    @Published var userName: String = "朋友"
+    @Published var userName: String = DefaultDisplayName.canonical
+
+    var displayUserName: String { DefaultDisplayName.resolved(userName) }
     @Published var activeFocusTaskTitle: String?
     @Published var selectedGoalID: UUID?
     @Published var showGoalDetail = false
@@ -61,8 +64,10 @@ final class AppStore: ObservableObject {
     private var liveActivityWatchTask: Task<Void, Never>?
     private var isApplyingLiveActivityState = false
     private var pendingCreateMode: CreateFormMode = .task
+    private var pendingCreateEntry: CreateSheetEntry = .standard
     private var pendingCreateScheduledDate: Date = Calendar.current.startOfDay(for: Date())
     private var pendingCreatePreferredGoalID: UUID?
+    private var pendingGoalDetailID: UUID?
 
     func loadProfile(context: ModelContext) {
         if let profile = try? context.fetch(FetchDescriptor<UserProfile>()).first {
@@ -71,7 +76,7 @@ final class AppStore: ObservableObject {
         migrateLegacyTaskFields(context: context)
         loadProStatus()
         if AppConstants.sharedDefaults.bool(forKey: AppConstants.storeBackupNoticeKey) {
-            lastSaveError = "本地数据已备份并重建。若发现数据异常，请检查 App Group 目录中的备份文件。"
+            lastSaveError = L10n.s("本地数据已备份并重建。若发现数据异常，请检查 App Group 目录中的备份文件。")
             AppConstants.sharedDefaults.set(false, forKey: AppConstants.storeBackupNoticeKey)
         }
     }
@@ -190,19 +195,26 @@ final class AppStore: ObservableObject {
     func updateUserName(_ name: String, context: ModelContext) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        let stored = DefaultDisplayName.storageValue(for: trimmed)
         let profiles = (try? context.fetch(FetchDescriptor<UserProfile>())) ?? []
         if let profile = profiles.first {
-            profile.displayName = trimmed
+            profile.displayName = stored
             profile.updatedAt = Date()
         } else {
-            context.insert(UserProfile(displayName: trimmed))
+            context.insert(UserProfile(displayName: stored))
         }
-        userName = trimmed
+        userName = stored
         saveContext(context)
     }
 
-    func openCreateSheet(mode: CreateFormMode = .task, scheduledDate: Date? = nil, preferredGoalID: UUID? = nil) {
+    func openCreateSheet(
+        mode: CreateFormMode = .task,
+        scheduledDate: Date? = nil,
+        preferredGoalID: UUID? = nil,
+        entry: CreateSheetEntry = .standard
+    ) {
         createSheetMode = mode
+        createSheetEntry = entry
         createSheetScheduledDate = Calendar.current.startOfDay(for: scheduledDate ?? Date())
         createSheetPreferredGoalID = preferredGoalID
         showCreateSheet = true
@@ -212,9 +224,11 @@ final class AppStore: ObservableObject {
     func openCreateSheetAfterDismiss(
         mode: CreateFormMode = .task,
         scheduledDate: Date? = nil,
-        preferredGoalID: UUID? = nil
+        preferredGoalID: UUID? = nil,
+        entry: CreateSheetEntry = .standard
     ) {
         pendingCreateMode = mode
+        pendingCreateEntry = entry
         pendingCreateScheduledDate = Calendar.current.startOfDay(for: scheduledDate ?? Date())
         pendingCreatePreferredGoalID = preferredGoalID
         pendingCreateAfterDismiss = true
@@ -226,12 +240,24 @@ final class AppStore: ObservableObject {
         openCreateSheet(
             mode: pendingCreateMode,
             scheduledDate: pendingCreateScheduledDate,
-            preferredGoalID: pendingCreatePreferredGoalID
+            preferredGoalID: pendingCreatePreferredGoalID,
+            entry: pendingCreateEntry
         )
     }
 
     func clearCreateSheetPreferences() {
         createSheetPreferredGoalID = nil
+        createSheetEntry = .standard
+    }
+
+    func scheduleGoalDetail(_ id: UUID) {
+        pendingGoalDetailID = id
+    }
+
+    func consumePendingGoalDetail() -> UUID? {
+        let id = pendingGoalDetailID
+        pendingGoalDetailID = nil
+        return id
     }
 
     func openGoalDetail(_ goal: Goal) {
@@ -244,11 +270,11 @@ final class AppStore: ObservableObject {
         var id: Int { rawValue }
         var title: String {
             switch self {
-            case .today: return "今日"
-            case .goals: return "目标"
-            case .focus: return "专注"
-            case .data: return "数据"
-            case .profile: return "我的"
+            case .today: return L10n.s("今日")
+            case .goals: return L10n.s("目标")
+            case .focus: return L10n.s("专注")
+            case .data: return L10n.s("数据")
+            case .profile: return L10n.s("我的")
             }
         }
         var icon: GSIconName {
@@ -583,11 +609,11 @@ final class AppStore: ObservableObject {
         let s = cal.startOfDay(for: start)
         let e = cal.startOfDay(for: end)
         if e < s {
-            return "结束日期不能早于开始日期"
+            return L10n.s("结束日期不能早于开始日期")
         }
         guard let range = milestone?.dateRange else { return nil }
         if s < range.lowerBound || e > range.upperBound {
-            return "任务日期需在关联阶段的时间范围内"
+            return L10n.s("任务日期需在关联阶段的时间范围内")
         }
         return nil
     }
@@ -994,6 +1020,81 @@ final class AppStore: ObservableObject {
         context.insert(goal)
         saveContext(context)
         return nil
+    }
+
+    /// Writes the goal shell, milestones, and starter tasks in one save.
+    /// Manual create stays on `createGoal` and does not insert tasks.
+    func createGoalFromDraft(_ draft: GoalDraftDTO, context: ModelContext) -> Result<UUID, GoalDraftSaveFailure> {
+        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return .failure(.emptyName) }
+
+        let activeCount = (try? context.fetch(FetchDescriptor<Goal>()))?.filter { !$0.isCompleted }.count ?? 0
+        if !ProEntitlement.isUnlocked(.unlimitedGoals, isPro: isPro),
+           activeCount >= ProEntitlement.freeActiveGoalLimit {
+            return .failure(.goalLimit)
+        }
+
+        let kept = draft.milestones.enumerated().filter {
+            !$0.element.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        var indexMap: [Int: Int] = [:]
+        for (newIndex, item) in kept.enumerated() {
+            indexMap[item.offset] = newIndex
+        }
+
+        let hasPrimary = (try? context.fetch(FetchDescriptor<Goal>()))?.contains(where: { !$0.isCompleted && $0.isPrimary }) ?? false
+        let goal = Goal(
+            name: name,
+            emoji: "🎯",
+            category: L10n.s("综合"),
+            totalDays: 30,
+            currentDay: 1,
+            weeklyRate: 0,
+            isPrimary: !hasPrimary
+        )
+        context.insert(goal)
+
+        var milestoneModels: [GoalMilestone] = []
+        for (newIndex, item) in kept.enumerated() {
+            let milestone = GoalMilestone(
+                title: item.element.title.trimmingCharacters(in: .whitespacesAndNewlines),
+                order: newIndex,
+                summary: item.element.summary.trimmingCharacters(in: .whitespacesAndNewlines),
+                goal: goal
+            )
+            context.insert(milestone)
+            milestoneModels.append(milestone)
+        }
+
+        let today = Calendar.current.startOfDay(for: Date())
+        var sortOrder = 0
+        for task in draft.tasks {
+            let taskTitle = task.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !taskTitle.isEmpty else { continue }
+            let milestone = task.milestoneIndex.flatMap { index in
+                indexMap[index].flatMap { milestoneModels.indices.contains($0) ? milestoneModels[$0] : nil }
+            }
+            let item = TaskItem(
+                title: taskTitle,
+                durationMinutes: 25,
+                isPriority: false,
+                sortOrder: sortOrder,
+                scheduledDate: today,
+                endDate: today,
+                goal: goal,
+                milestone: milestone
+            )
+            context.insert(item)
+            sortOrder += 1
+        }
+
+        guard saveContext(context) else {
+            context.rollback()
+            return .failure(.persistence)
+        }
+        NotificationScheduler.reloadWidgets()
+        refreshReminderBodies(context: context)
+        return .success(goal.id)
     }
 
     func createTask(
