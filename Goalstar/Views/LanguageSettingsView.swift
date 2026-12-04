@@ -25,6 +25,7 @@ struct LanguageSettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .duoSettingsConstrained()
             .background(PageBackground())
             .navigationTitle(L10n.s("语言"))
             .navigationBarTitleDisplayMode(.inline)

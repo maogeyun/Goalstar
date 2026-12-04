@@ -14,6 +14,7 @@ final class AppStore: ObservableObject {
     @Published var createSheetEntry: CreateSheetEntry = .standard
     @Published var createSheetScheduledDate: Date = Calendar.current.startOfDay(for: Date())
     @Published var createSheetPreferredGoalID: UUID?
+    @Published var createDraft = CreateSheetDraft()
     @Published var pendingCreateAfterDismiss = false
     @Published var showTomorrowPreview = false
     @Published var focusTargetMinutes: Int = 25
@@ -217,6 +218,7 @@ final class AppStore: ObservableObject {
         createSheetEntry = entry
         createSheetScheduledDate = Calendar.current.startOfDay(for: scheduledDate ?? Date())
         createSheetPreferredGoalID = preferredGoalID
+        resetCreateDraft(mode: mode, scheduledDate: createSheetScheduledDate)
         showCreateSheet = true
     }
 
@@ -248,6 +250,17 @@ final class AppStore: ObservableObject {
     func clearCreateSheetPreferences() {
         createSheetPreferredGoalID = nil
         createSheetEntry = .standard
+        createDraft = CreateSheetDraft()
+    }
+
+    private func resetCreateDraft(mode: CreateFormMode, scheduledDate: Date) {
+        var next = CreateSheetDraft()
+        next.mode = mode
+        next.taskStartDate = scheduledDate
+        next.taskEndDate = scheduledDate
+        next.category = L10n.s("语言学习")
+        next.sheetOpenedAt = Date()
+        createDraft = next
     }
 
     func scheduleGoalDetail(_ id: UUID) {

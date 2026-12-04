@@ -23,25 +23,29 @@ struct CreateMilestoneSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    formCard
+            DuoReader { metrics in
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        formCard
 
-                    if let titleError {
-                        Text(titleError)
-                            .font(GSFont.semibold(GSFont.lg))
-                            .foregroundStyle(Color.red.opacity(0.85))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                        if let titleError {
+                            Text(titleError)
+                                .font(GSFont.semibold(GSFont.lg))
+                                .foregroundStyle(Color.red.opacity(0.85))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
 
-                    PrimaryButton(title: L10n.s("保存")) {
-                        save()
+                        PrimaryButton(title: L10n.s("保存")) {
+                            save()
+                        }
+                        .duoTrailingCommit(metrics)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, metrics.margin)
+                    .padding(.top, 8)
+                    .padding(.bottom, 32)
+                    .duoCreateFormConstrained()
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
-                .padding(.bottom, 32)
             }
             .background(PageBackground())
             .navigationTitle(navigationTitle)

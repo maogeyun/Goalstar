@@ -3,6 +3,15 @@ import SwiftData
 import UIKit
 import UserNotifications
 
+final class GoalstarAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        supportedInterfaceOrientationsFor window: UIWindow?
+    ) -> UIInterfaceOrientationMask {
+        DuoOrientation.mask(for: window)
+    }
+}
+
 final class AppNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
@@ -17,6 +26,7 @@ final class AppNotificationDelegate: NSObject, UNUserNotificationCenterDelegate 
 
 @main
 struct GoalstarApp: App {
+    @UIApplicationDelegateAdaptor(GoalstarAppDelegate.self) private var appDelegate
     @StateObject private var store = AppStore()
     @StateObject private var languageStore = AppLanguageStore()
     @State private var showSplash = true
@@ -136,6 +146,7 @@ struct RootTabView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query(filter: #Predicate<Goal> { !$0.isCompleted }, sort: \Goal.createdAt)
     private var goals: [Goal]
     @Query(sort: \TaskItem.sortOrder) private var tasks: [TaskItem]
@@ -158,6 +169,10 @@ struct RootTabView: View {
             store.loadProfile(context: context)
             store.reconcileFocusFromLiveActivityIfNeeded()
             store.consumePendingEndFocusFromLiveActivity(goals: goals)
+            DuoOrientation.applyCurrent()
+        }
+        .onChange(of: horizontalSizeClass) { _, _ in
+            DuoOrientation.applyCurrent()
         }
         .sheet(isPresented: $store.showCreateSheet, onDismiss: {
             let goalID = store.consumePendingGoalDetail()
@@ -176,13 +191,13 @@ struct RootTabView: View {
         }) {
             CreateSheet()
                 .environmentObject(store)
-                .presentationDetents([.medium, .large], selection: $createSheetDetent)
+                .duoCreateSheetPresentation(detent: $createSheetDetent)
                 .onAppear { createSheetDetent = .large }
         }
         .sheet(isPresented: $store.showProPaywall) {
             ProPaywallSheet()
                 .environmentObject(store)
-                .presentationDetents([.large, .medium])
+                .duoSheetPresentation(compactDetents: [.large, .medium])
         }
         .sheet(isPresented: $store.showTomorrowPreview, onDismiss: {
             DispatchQueue.main.async {

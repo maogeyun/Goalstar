@@ -29,72 +29,52 @@ struct GoalsView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             PageBackground()
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    if isRefreshing {
-                        GoalsPageSkeleton()
-                    } else {
-                        GreetingBar(
-                            title: L10n.s("我的目标"),
-                            subtitle: L10n.f("共 %d 个进行中 · %d 个已归档", active.count, completed.count),
-                            reverse: true
-                        )
+            DuoReader { metrics in
+                ZStack(alignment: .bottomTrailing) {
+                    ScrollView(showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                            if isRefreshing {
+                                GoalsPageSkeleton()
+                            } else {
+                                GreetingBar(
+                                    title: L10n.s("我的目标"),
+                                    subtitle: L10n.f("共 %d 个进行中 · %d 个已归档", active.count, completed.count),
+                                    reverse: true
+                                )
 
-                        if active.isEmpty {
-                            emptyState
-                        } else {
-                            overviewCard
-                            VStack(alignment: .leading, spacing: 12) {
-                                SectionHeader(title: L10n.s("进行中的目标"))
-                                ForEach(active, id: \.id) { goal in
-                                    Button {
-                                        detailGoalID = goal.id
-                                    } label: {
-                                        GoalCardView(goal: goal)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .contextMenu {
-                                        Button {
-                                            store.setPrimaryGoal(goal, context: context, goals: goals)
-                                        } label: {
-                                            Label(L10n.s("设为主要目标"), systemImage: "star")
-                                        }
-                                        Button(role: .destructive) {
-                                            pendingArchiveGoalID = goal.id
-                                            showArchiveConfirm = true
-                                        } label: {
-                                            Label(L10n.s("归档"), systemImage: "archivebox")
-                                        }
-                                    }
+                                if active.isEmpty {
+                                    DuoLandscapeEmpty(metrics: metrics) { emptyState }
+                                } else {
+                                    overviewCard
+                                    goalGrid(
+                                        title: L10n.s("进行中的目标"),
+                                        goals: active,
+                                        metrics: metrics,
+                                        archived: false
+                                    )
+                                }
+
+                                if !completed.isEmpty {
+                                    goalGrid(
+                                        title: L10n.s("已归档的目标"),
+                                        goals: completed,
+                                        metrics: metrics,
+                                        archived: true
+                                    )
                                 }
                             }
                         }
-
-                        if !completed.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                SectionHeader(title: L10n.s("已归档的目标"))
-                                ForEach(completed, id: \.id) { goal in
-                                    Button {
-                                        detailGoalID = goal.id
-                                    } label: {
-                                        completedRow(goal)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
+                        .duoPagePadding(metrics)
+                        .padding(.top, 8)
                     }
-                }
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
-            }
-            .skeletonRefreshable(isRefreshing: $isRefreshing) {
-                await store.refreshGoalsPage(context: context, goals: goals, tasks: allTasks)
-            }
+                    .skeletonRefreshable(isRefreshing: $isRefreshing) {
+                        await store.refreshGoalsPage(context: context, goals: goals, tasks: allTasks)
+                    }
 
-            FABButton { store.openCreateSheet(mode: .goal) }
-                .padding(.trailing, GSSpacing.page)
-                .padding(.bottom, GSSpacing.page)
+                    FABButton { store.openCreateSheet(mode: .goal) }
+                        .duoFABPadding(metrics)
+                }
+            }
         }
         .onChange(of: store.showGoalDetail) { _, show in
             if show, let id = store.selectedGoalID {
@@ -120,6 +100,7 @@ struct GoalsView: View {
                     sessions: sessions
                 )
                 .environmentObject(store)
+                .duoSheetPresentation(compactDetents: [.large])
             }
         }
         .onChange(of: detailGoalID) { _, id in
@@ -141,6 +122,46 @@ struct GoalsView: View {
             }
             Button(L10n.s("取消"), role: .cancel) {
                 pendingArchiveGoalID = nil
+            }
+        }
+    }
+
+    private func goalGrid(
+        title: String,
+        goals: [Goal],
+        metrics: DuoLayoutMetrics,
+        archived: Bool
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: title)
+            LazyVGrid(columns: metrics.landscapeGridColumns, spacing: 12) {
+                ForEach(goals, id: \.id) { goal in
+                    Button {
+                        detailGoalID = goal.id
+                    } label: {
+                        if archived {
+                            completedRow(goal)
+                        } else {
+                            GoalCardView(goal: goal)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        if !archived {
+                            Button {
+                                store.setPrimaryGoal(goal, context: context, goals: self.goals)
+                            } label: {
+                                Label(L10n.s("设为主要目标"), systemImage: "star")
+                            }
+                            Button(role: .destructive) {
+                                pendingArchiveGoalID = goal.id
+                                showArchiveConfirm = true
+                            } label: {
+                                Label(L10n.s("归档"), systemImage: "archivebox")
+                            }
+                        }
+                    }
+                }
             }
         }
     }

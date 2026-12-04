@@ -52,38 +52,8 @@ struct TodayView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             PageBackground()
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    if isRefreshing {
-                        TodayPageSkeleton()
-                    } else {
-                        GreetingBar(
-                            title: GSFormat.greetingLine(name: store.displayUserName),
-                            subtitle: GSFormat.dateLine()
-                        )
-
-                        if noGoals {
-                            emptyNoGoals
-                        } else if hasGoalsNoTasks {
-                            emptyNoTasks
-                        } else if allComplete {
-                            completeState
-                        } else {
-                            mainState
-                        }
-                    }
-                }
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
-            }
-            .skeletonRefreshable(isRefreshing: $isRefreshing) {
-                await store.refreshTodayPage(context: context, goals: activeGoals, tasks: allTasks)
-            }
-
-            if !noGoals {
-                FABButton { store.openCreateSheet() }
-                    .padding(.trailing, GSSpacing.page)
-                    .padding(.bottom, GSSpacing.page)
+            DuoReader { metrics in
+                todayCanvas(metrics)
             }
         }
         .onAppear {
@@ -99,7 +69,7 @@ struct TodayView: View {
             if let task = detailTask {
                 TaskDetailSheet(task: task, goals: activeGoals, allTasks: allTasks)
                     .environmentObject(store)
-                    .presentationDetents([.medium, .large])
+                    .duoSheetPresentation()
             }
         }
         .onChange(of: detailTaskID) { _, id in
@@ -122,6 +92,61 @@ struct TodayView: View {
             }
         } message: {
             Text(L10n.s("删除后不可恢复。"))
+        }
+    }
+
+    @ViewBuilder
+    private func todayCanvas(_ metrics: DuoLayoutMetrics) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            if metrics.isInnerLandscape, !isRefreshing, !noGoals {
+                VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                    GreetingBar(
+                        title: GSFormat.greetingLine(name: store.displayUserName),
+                        subtitle: GSFormat.dateLine()
+                    )
+                    if hasGoalsNoTasks {
+                        emptyNoTasks(metrics)
+                    } else {
+                        todayLandscapeSplit(metrics)
+                            .frame(maxHeight: .infinity)
+                    }
+                }
+                .duoPagePadding(metrics)
+                .padding(.top, 8)
+            } else {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        if isRefreshing {
+                            TodayPageSkeleton()
+                        } else {
+                            GreetingBar(
+                                title: GSFormat.greetingLine(name: store.displayUserName),
+                                subtitle: GSFormat.dateLine()
+                            )
+
+                            if noGoals {
+                                DuoLandscapeEmpty(metrics: metrics) { emptyNoGoals }
+                            } else if hasGoalsNoTasks {
+                                emptyNoTasks(metrics)
+                            } else if allComplete {
+                                completeState
+                            } else {
+                                mainState
+                            }
+                        }
+                    }
+                    .duoPagePadding(metrics)
+                    .padding(.top, 8)
+                }
+                .skeletonRefreshable(isRefreshing: $isRefreshing) {
+                    await store.refreshTodayPage(context: context, goals: activeGoals, tasks: allTasks)
+                }
+            }
+
+            if !noGoals {
+                FABButton { store.openCreateSheet() }
+                    .duoFABPadding(metrics)
+            }
         }
     }
 
@@ -148,21 +173,42 @@ struct TodayView: View {
         .padding(.top, 80)
     }
 
-    private var emptyNoTasks: some View {
+    private func emptyNoTasks(_ metrics: DuoLayoutMetrics) -> some View {
         VStack(alignment: .leading, spacing: GSSpacing.lg) {
             if !store.widgetGuideDismissed && !widgetBannerHiddenThisSession {
                 widgetPromoBanner
             }
-            progressCard
-            EmptyStateCard(
-                icon: .checkCircle,
-                title: L10n.s("今天还没有任务"),
-                message: L10n.s("为目标添加今日任务，开始推进"),
-                actionTitle: L10n.s("添加今日任务"),
-                action: {
-                    store.openCreateSheet(mode: .task)
-                }
-            )
+            if metrics.isInnerLandscape {
+                DuoSplit(leadingFraction: 0.4, leading: {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        progressCard
+                        Spacer(minLength: 0)
+                        PrimaryButton(title: L10n.s("添加今日任务"), height: 48) {
+                            store.openCreateSheet(mode: .task)
+                        }
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                }, trailing: {
+                    EmptyStateCard(
+                        icon: .checkCircle,
+                        title: L10n.s("今天还没有任务"),
+                        message: L10n.s("为目标添加今日任务，开始推进")
+                    )
+                    .duoEmptyCard(metrics)
+                })
+                .frame(minHeight: 280)
+            } else {
+                progressCard
+                EmptyStateCard(
+                    icon: .checkCircle,
+                    title: L10n.s("今天还没有任务"),
+                    message: L10n.s("为目标添加今日任务，开始推进"),
+                    actionTitle: L10n.s("添加今日任务"),
+                    action: {
+                        store.openCreateSheet(mode: .task)
+                    }
+                )
+            }
         }
     }
 
@@ -192,6 +238,31 @@ struct TodayView: View {
                 completedTasksSection
             }
         }
+    }
+
+    private func todayLandscapeSplit(_ metrics: DuoLayoutMetrics) -> some View {
+        DuoSplit(leadingFraction: 0.4, leading: {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                progressCard
+                Spacer(minLength: 12)
+                PrimaryButton(title: L10n.s("添加今日任务"), height: 48) {
+                    store.openCreateSheet(mode: .task)
+                }
+            }
+        }, trailing: {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                if !pendingTasks.isEmpty {
+                    pendingTasksSection
+                }
+                if !skippedTasks.isEmpty {
+                    skippedTasksSection
+                }
+                if !completedTasks.isEmpty {
+                    completedTasksSection
+                }
+            }
+            .gsCard(radius: GSRadius.panel, padding: 16)
+        })
     }
 
     // MARK: - Sections

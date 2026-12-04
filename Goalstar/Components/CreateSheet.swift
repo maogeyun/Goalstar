@@ -4,12 +4,6 @@ import SwiftData
 import UIKit
 #endif
 
-private enum GoalCreatePhase {
-    case editing
-    case generating
-    case confirm
-}
-
 private struct DiscardRequest {
     var dismissSheet = false
     var nextMode: CreateFormMode?
@@ -22,39 +16,107 @@ struct CreateSheet: View {
     @Query(filter: #Predicate<Goal> { !$0.isCompleted }, sort: \Goal.createdAt)
     private var goals: [Goal]
 
-    @State private var mode: CreateFormMode = .task
-    @State private var title = ""
-    @State private var minutes = 25
-    @State private var days = 30
-    @State private var category = L10n.s("语言学习")
-    @State private var emoji = "📖"
-    @State private var selectedGoalID: UUID?
-    @State private var selectedMilestoneID: UUID?
-    @State private var priority = false
-    @State private var taskStartDate = Calendar.current.startOfDay(for: Date())
-    @State private var taskEndDate = Calendar.current.startOfDay(for: Date())
-    @State private var endDate = Calendar.current.date(byAdding: .day, value: 30, to: Date()) ?? Date()
-    @State private var titleError: String?
-
-    @State private var prompt = ""
-    @State private var chips: Set<GoalContextChip> = []
-    @State private var phase: GoalCreatePhase = .editing
-    @State private var draft = GoalDraftDTO.empty
-    @State private var draftBaseline = GoalDraftDTO.empty
-    @State private var confirmNotice: String?
-    @State private var confirmLimitMessage: String?
-    @State private var isRegenerating = false
     @State private var showDiscard = false
     @State private var discardRequest = DiscardRequest()
     @State private var pendingDismiss = false
     @State private var pendingMode: CreateFormMode?
     @State private var generateTask: Task<Void, Never>?
-    @State private var sheetOpenedAt = Date()
-    @State private var didConfigure = false
     @State private var activePaywall: ProPaywallContext?
-    @State private var showRegenWall = false
     @FocusState private var oneLinerFocused: Bool
     @FocusState private var titleFocused: Bool
+
+    private var mode: CreateFormMode {
+        get { store.createDraft.mode }
+        nonmutating set { store.createDraft.mode = newValue }
+    }
+    private var title: String {
+        get { store.createDraft.title }
+        nonmutating set { store.createDraft.title = newValue }
+    }
+    private var minutes: Int {
+        get { store.createDraft.minutes }
+        nonmutating set { store.createDraft.minutes = newValue }
+    }
+    private var days: Int {
+        get { store.createDraft.days }
+        nonmutating set { store.createDraft.days = newValue }
+    }
+    private var category: String {
+        get { store.createDraft.category }
+        nonmutating set { store.createDraft.category = newValue }
+    }
+    private var emoji: String {
+        get { store.createDraft.emoji }
+        nonmutating set { store.createDraft.emoji = newValue }
+    }
+    private var selectedGoalID: UUID? {
+        get { store.createDraft.selectedGoalID }
+        nonmutating set { store.createDraft.selectedGoalID = newValue }
+    }
+    private var selectedMilestoneID: UUID? {
+        get { store.createDraft.selectedMilestoneID }
+        nonmutating set { store.createDraft.selectedMilestoneID = newValue }
+    }
+    private var priority: Bool {
+        get { store.createDraft.priority }
+        nonmutating set { store.createDraft.priority = newValue }
+    }
+    private var taskStartDate: Date {
+        get { store.createDraft.taskStartDate }
+        nonmutating set { store.createDraft.taskStartDate = newValue }
+    }
+    private var taskEndDate: Date {
+        get { store.createDraft.taskEndDate }
+        nonmutating set { store.createDraft.taskEndDate = newValue }
+    }
+    private var endDate: Date {
+        get { store.createDraft.endDate }
+        nonmutating set { store.createDraft.endDate = newValue }
+    }
+    private var titleError: String? {
+        get { store.createDraft.titleError }
+        nonmutating set { store.createDraft.titleError = newValue }
+    }
+    private var prompt: String {
+        get { store.createDraft.prompt }
+        nonmutating set { store.createDraft.prompt = newValue }
+    }
+    private var chips: Set<GoalContextChip> {
+        get { store.createDraft.chips }
+        nonmutating set { store.createDraft.chips = newValue }
+    }
+    private var phase: GoalCreatePhase {
+        get { store.createDraft.phase }
+        nonmutating set { store.createDraft.phase = newValue }
+    }
+    private var draft: GoalDraftDTO {
+        get { store.createDraft.draft }
+        nonmutating set { store.createDraft.draft = newValue }
+    }
+    private var draftBaseline: GoalDraftDTO {
+        get { store.createDraft.draftBaseline }
+        nonmutating set { store.createDraft.draftBaseline = newValue }
+    }
+    private var confirmNotice: String? {
+        get { store.createDraft.confirmNotice }
+        nonmutating set { store.createDraft.confirmNotice = newValue }
+    }
+    private var confirmLimitMessage: String? {
+        get { store.createDraft.confirmLimitMessage }
+        nonmutating set { store.createDraft.confirmLimitMessage = newValue }
+    }
+    private var isRegenerating: Bool {
+        get { store.createDraft.isRegenerating }
+        nonmutating set { store.createDraft.isRegenerating = newValue }
+    }
+    private var sheetOpenedAt: Date {
+        get { store.createDraft.sheetOpenedAt }
+        nonmutating set { store.createDraft.sheetOpenedAt = newValue }
+    }
+    private var showRegenWall: Bool {
+        get { store.createDraft.showRegenWall }
+        nonmutating set { store.createDraft.showRegenWall = newValue }
+    }
 
     private var goalPresets: [(String, String, String)] {
         [
@@ -70,69 +132,71 @@ struct CreateSheet: View {
     private var draftIsDirty: Bool { draft != draftBaseline }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                if !showConfirm {
-                    // SegmentHint is not shipped. The control itself insets 16 on each side.
-                    GoalTaskSegmentedControl(
-                        mode: segmentMode,
-                        taskEnabled: !lockToGoalMode,
-                        goalTitle: CreateFormMode.goal.segmentTitle,
-                        taskTitle: CreateFormMode.task.segmentTitle
-                    )
-                    .padding(.top, 8)
-                    .padding(.bottom, 4)
-                }
+        DuoReader { metrics in
+            NavigationStack {
+                VStack(spacing: 0) {
+                    if !showConfirm {
+                        GoalTaskSegmentedControl(
+                            mode: segmentMode,
+                            taskEnabled: !lockToGoalMode,
+                            goalTitle: CreateFormMode.goal.segmentTitle,
+                            taskTitle: CreateFormMode.task.segmentTitle
+                        )
+                        .padding(.top, 8)
+                        .padding(.bottom, 4)
+                        .duoLeadingSelect(metrics)
+                    }
 
-                if showConfirm {
-                    ConfirmDraftView(
-                        draft: $draft,
-                        isRegenerating: isRegenerating,
-                        remainingRegen: remainingRegenCount(),
-                        notice: confirmNotice,
-                        limitMessage: confirmLimitMessage,
-                        onRegen: { startGenerate(regenerating: true) },
-                        onSave: saveDraft,
-                        onManual: useManualForm,
-                        onUpgradeGoalLimit: { activePaywall = .goals }
-                    )
-                } else {
-                    editingContent
+                    if showConfirm {
+                        ConfirmDraftView(
+                            draft: $store.createDraft.draft,
+                            isRegenerating: isRegenerating,
+                            remainingRegen: remainingRegenCount(),
+                            notice: confirmNotice,
+                            limitMessage: confirmLimitMessage,
+                            onRegen: { startGenerate(regenerating: true) },
+                            onSave: saveDraft,
+                            onManual: useManualForm,
+                            onUpgradeGoalLimit: { activePaywall = .goals }
+                        )
+                    } else {
+                        editingContent(metrics)
+                    }
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(PageBackground())
-            .navigationTitle(showConfirm ? L10n.s("确认草稿") : navigationTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.s("关闭")) { attemptClose() }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .background(PageBackground())
+                .navigationTitle(showConfirm ? L10n.s("确认草稿") : navigationTitle)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(L10n.s("关闭")) { attemptClose() }
+                    }
                 }
-            }
-            .onAppear(perform: configureIfNeeded)
-            #if GOALSTAR_TEMPLATE_DRAFT_ENTRY
-            .modifier(TemplateDraftEntryMarker())
-            #endif
-            .overlay {
-                if showRegenWall {
-                    regenWallOverlay
+                .onAppear(perform: configureIfNeeded)
+                #if GOALSTAR_TEMPLATE_DRAFT_ENTRY
+                .modifier(TemplateDraftEntryMarker())
+                #endif
+                .overlay {
+                    if showRegenWall {
+                        regenWallOverlay(metrics)
+                    }
                 }
-            }
-            .confirmationDialog(L10n.s("放弃草稿？"), isPresented: $showDiscard, titleVisibility: .visible) {
-                Button(L10n.s("放弃草稿"), role: .destructive) {
-                    confirmDiscard()
+                .confirmationDialog(L10n.s("放弃草稿？"), isPresented: $showDiscard, titleVisibility: .visible) {
+                    Button(L10n.s("放弃草稿"), role: .destructive) {
+                        confirmDiscard()
+                    }
+                    Button(L10n.s("继续编辑"), role: .cancel) {
+                        keepEditingDraft()
+                    }
+                } message: {
+                    Text(L10n.s("您已修改内容。关闭确认卡将不写入目标 / 阶段 / 任务。"))
                 }
-                Button(L10n.s("继续编辑"), role: .cancel) {
-                    keepEditingDraft()
-                }
-            } message: {
-                Text(L10n.s("您已修改内容。关闭确认卡将不写入目标 / 阶段 / 任务。"))
             }
         }
         .sheet(item: $activePaywall) { context in
             ProPaywallSheet(context: context)
                 .environmentObject(store)
-                .presentationDetents([.medium, .large])
+                .duoSheetPresentation()
         }
     }
 
@@ -147,42 +211,64 @@ struct CreateSheet: View {
         )
     }
 
-    private var editingContent: some View {
+    private func editingContent(_ metrics: DuoLayoutMetrics) -> some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: GSSpacing.lg) {
                 if mode == .task && !lockToGoalMode {
-                    taskForm
+                    taskForm(metrics)
                 } else {
-                    goalSegment
+                    goalSegment(metrics)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, GSSpacing.page)
+            .padding(.horizontal, metrics.margin)
             .padding(.top, 8)
             .padding(.bottom, 16)
+            .duoCreateForm(metrics)
         }
         .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            if metrics.isInnerLandscape {
+                saveBar(metrics)
+                    .padding(.horizontal, metrics.margin)
+                    .padding(.bottom, 8)
+                    .duoCreateForm(metrics)
+            }
+        }
+    }
+
+    private func saveBar(_ metrics: DuoLayoutMetrics) -> some View {
+        VStack(spacing: 8) {
+            saveError(metrics)
+            PrimaryButton(title: L10n.s("保存"), height: 46) {
+                save()
+            }
+            .duoTrailingCommit(metrics)
+        }
+        .padding(.top, 8)
+        .background(PageBackground().ignoresSafeArea(edges: .bottom))
     }
 
     @ViewBuilder
-    private var goalSegment: some View {
+    private func goalSegment(_ metrics: DuoLayoutMetrics) -> some View {
         if GoalstarFeatureFlags.showsOnDeviceGoalDraftEntry {
             GoalAISection(
-                prompt: $prompt,
-                chips: $chips,
+                prompt: $store.createDraft.prompt,
+                chips: $store.createDraft.chips,
                 presentation: phase == .generating ? .generating : .ready,
                 focused: $oneLinerFocused,
                 onGenerate: { startGenerate(regenerating: false) },
                 onCancel: cancelGenerate
             )
+            .duoLeadingSelect(metrics)
             manualDivider
             if phase == .generating {
                 mutedGoalSummary
             } else {
-                goalForm
+                goalForm(metrics)
             }
         } else {
-            goalForm
+            goalForm(metrics)
         }
     }
 
@@ -202,7 +288,7 @@ struct CreateSheet: View {
     }
 
     @ViewBuilder
-    private var saveError: some View {
+    private func saveError(_ metrics: DuoLayoutMetrics) -> some View {
         if let titleError {
             Text(titleError)
                 .font(GSFont.semibold(GSFont.lg))
@@ -212,6 +298,7 @@ struct CreateSheet: View {
                 OutlineActionButton(title: L10n.s("升级 Pro")) {
                     store.requestProPaywall()
                 }
+                .duoTrailingCommit(metrics)
             }
         }
     }
@@ -325,128 +412,165 @@ struct CreateSheet: View {
         .disabled(!enabled)
     }
 
-    private var taskForm: some View {
+    private var taskNameField: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            DetailFieldLabel(text: L10n.s("任务名称"))
+            TextField(L10n.s("例如：完成英语阅读"), text: $store.createDraft.title)
+                .textFieldStyle(GSTextFieldStyle())
+                .onChange(of: title) { _, _ in titleError = nil }
+        }
+    }
+
+    @ViewBuilder
+    @ViewBuilder
+    private func taskDateAndAssociation(_ metrics: DuoLayoutMetrics) -> some View {
+        DatePickerFormRow(
+            title: L10n.s("开始日期"),
+            selection: $store.createDraft.taskStartDate,
+            range: taskDateBounds
+        )
+        .onChange(of: taskStartDate) { _, newValue in
+            if taskEndDate < newValue { taskEndDate = newValue }
+            clampTaskDatesToSelectedMilestone()
+            titleError = nil
+        }
+
+        DatePickerFormRow(
+            title: L10n.s("结束日期"),
+            selection: $store.createDraft.taskEndDate,
+            range: taskEndDateRange
+        )
+        .onChange(of: taskEndDate) { _, _ in
+            clampTaskDatesToSelectedMilestone()
+            titleError = nil
+        }
+
+        if let range = taskDateBounds {
+            Text(L10n.f("需在阶段范围内：%@", GSFormat.dateRangeLabel(start: range.lowerBound, end: range.upperBound)))
+                .font(GSFont.semibold(GSFont.md))
+                .foregroundStyle(GSColor.textSecondary)
+        }
+
+        MenuPickerFormRow(title: L10n.s("关联目标"), selection: $store.createDraft.selectedGoalID) {
+            Text(L10n.s("无")).tag(UUID?.none)
+            ForEach(goals, id: \.id) { g in
+                Text("\(g.emoji) \(g.name)")
+                    .lineLimit(1)
+                    .tag(Optional(g.id))
+            }
+        }
+        .onChange(of: selectedGoalID) { _, newValue in
+            syncMilestoneSelection(for: newValue)
+        }
+
+        if let goal = selectedGoal, !goal.sortedMilestones.isEmpty {
+            MenuPickerFormRow(title: L10n.s("关联阶段"), selection: $store.createDraft.selectedMilestoneID) {
+                Text(L10n.s("自动（当前阶段）"))
+                    .lineLimit(1)
+                    .tag(UUID?.none)
+                ForEach(goal.sortedMilestones, id: \.id) { milestone in
+                    Text(milestone.title)
+                        .lineLimit(1)
+                        .tag(Optional(milestone.id))
+                }
+            }
+            .onChange(of: selectedMilestoneID) { _, _ in
+                clampTaskDatesToSelectedMilestone()
+            }
+        }
+
+        DetailFormRow(label: L10n.s("设为优先")) {
+            Toggle("", isOn: $store.createDraft.priority)
+                .labelsHidden()
+                .tint(GSColor.brand)
+        }
+        .duoTrailingCommit(metrics)
+    }
+
+    private func taskForm(_ metrics: DuoLayoutMetrics) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                DetailFieldLabel(text: L10n.s("任务名称"))
-                TextField(L10n.s("例如：完成英语阅读"), text: $title)
-                    .textFieldStyle(GSTextFieldStyle())
-                    .onChange(of: title) { _, _ in titleError = nil }
-            }
-
-            minutesStepperRow
-
-            DatePickerFormRow(
-                title: L10n.s("开始日期"),
-                selection: $taskStartDate,
-                range: taskDateBounds
-            )
-            .onChange(of: taskStartDate) { _, newValue in
-                if taskEndDate < newValue { taskEndDate = newValue }
-                clampTaskDatesToSelectedMilestone()
-                titleError = nil
-            }
-
-            DatePickerFormRow(
-                title: L10n.s("结束日期"),
-                selection: $taskEndDate,
-                range: taskEndDateRange
-            )
-            .onChange(of: taskEndDate) { _, _ in
-                clampTaskDatesToSelectedMilestone()
-                titleError = nil
-            }
-
-            if let range = taskDateBounds {
-                Text(L10n.f("需在阶段范围内：%@", GSFormat.dateRangeLabel(start: range.lowerBound, end: range.upperBound)))
-                    .font(GSFont.semibold(GSFont.md))
-                    .foregroundStyle(GSColor.textSecondary)
-            }
-
-            MenuPickerFormRow(title: L10n.s("关联目标"), selection: $selectedGoalID) {
-                Text(L10n.s("无")).tag(UUID?.none)
-                ForEach(goals, id: \.id) { g in
-                    Text("\(g.emoji) \(g.name)")
-                        .lineLimit(1)
-                        .tag(Optional(g.id))
-                }
-            }
-            .onChange(of: selectedGoalID) { _, newValue in
-                syncMilestoneSelection(for: newValue)
-            }
-
-            if let goal = selectedGoal, !goal.sortedMilestones.isEmpty {
-                MenuPickerFormRow(title: L10n.s("关联阶段"), selection: $selectedMilestoneID) {
-                    Text(L10n.s("自动（当前阶段）"))
-                        .lineLimit(1)
-                        .tag(UUID?.none)
-                    ForEach(goal.sortedMilestones, id: \.id) { milestone in
-                        Text(milestone.title)
-                            .lineLimit(1)
-                            .tag(Optional(milestone.id))
+            if metrics.isInnerLandscape {
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        taskNameField
+                        minutesStepperRow
+                            .duoTrailingCommit(metrics)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 14) {
+                        taskDateAndAssociation(metrics)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .onChange(of: selectedMilestoneID) { _, _ in
-                    clampTaskDatesToSelectedMilestone()
-                }
+            } else {
+                taskNameField
+                minutesStepperRow
+                    .duoTrailingCommit(metrics)
+                taskDateAndAssociation(metrics)
             }
 
-            DetailFormRow(label: L10n.s("设为优先")) {
-                Toggle("", isOn: $priority)
-                    .labelsHidden()
-                    .tint(GSColor.brand)
-            }
-
-            saveError
-            PrimaryButton(title: L10n.s("保存"), height: 46) {
-                save()
+            if !metrics.isInnerLandscape {
+                saveError(metrics)
+                PrimaryButton(title: L10n.s("保存"), height: 46) {
+                    save()
+                }
+                .duoTrailingCommit(metrics)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .gsCard(radius: GSRadius.panel, padding: 16)
     }
 
-    private var goalForm: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                DetailFieldLabel(text: L10n.s("类型预设"))
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(goalPresets, id: \.0) { preset in
-                            SelectableCapsuleChip(
-                                title: "\(preset.1) \(preset.0)",
-                                selected: category == preset.0
-                            ) {
-                                category = preset.0
-                                emoji = preset.1
-                                if title.isEmpty { title = preset.2 }
-                            }
+    private func typePresetChips(_ metrics: DuoLayoutMetrics) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            DetailFieldLabel(text: L10n.s("类型预设"))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(goalPresets, id: \.0) { preset in
+                        SelectableCapsuleChip(
+                            title: "\(preset.1) \(preset.0)",
+                            selected: category == preset.0
+                        ) {
+                            category = preset.0
+                            emoji = preset.1
+                            if title.isEmpty { title = preset.2 }
                         }
                     }
-                    .padding(.trailing, 12)
                 }
+                .padding(.trailing, 12)
             }
+        }
+        .duoLeadingSelect(metrics)
+    }
 
-            VStack(alignment: .leading, spacing: 8) {
-                DetailFieldLabel(text: L10n.s("目标名称"))
-                TextField(L10n.s("例如：系统学习英语"), text: $title)
-                    .textFieldStyle(GSTextFieldStyle())
-                    .focused($titleFocused)
-                    .onChange(of: title) { _, _ in titleError = nil }
-            }
+    private var goalNameField: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            DetailFieldLabel(text: L10n.s("目标名称"))
+            TextField(L10n.s("例如：系统学习英语"), text: $store.createDraft.title)
+                .textFieldStyle(GSTextFieldStyle())
+                .focused($titleFocused)
+                .onChange(of: title) { _, _ in titleError = nil }
+        }
+    }
 
-            VStack(alignment: .leading, spacing: 8) {
-                DetailFieldLabel(text: L10n.s("分类"))
-                TextField(L10n.s("语言学习"), text: $category)
-                    .textFieldStyle(GSTextFieldStyle())
-            }
+    private var goalCategoryField: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            DetailFieldLabel(text: L10n.s("分类"))
+            TextField(L10n.s("语言学习"), text: $store.createDraft.category)
+                .textFieldStyle(GSTextFieldStyle())
+        }
+    }
 
-            VStack(alignment: .leading, spacing: 8) {
-                DetailFieldLabel(text: L10n.s("Emoji"))
-                TextField("📖", text: $emoji)
-                    .textFieldStyle(GSTextFieldStyle())
-            }
+    private var goalEmojiField: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            DetailFieldLabel(text: L10n.s("Emoji"))
+            TextField("📖", text: $store.createDraft.emoji)
+                .textFieldStyle(GSTextFieldStyle())
+        }
+    }
 
+    private func goalPlanFields(_ metrics: DuoLayoutMetrics) -> some View {
+        Group {
             DetailFormRow(label: L10n.s("计划天数")) {
                 HStack(spacing: 8) {
                     Text(L10n.f("%d 天", days))
@@ -464,6 +588,7 @@ struct CreateSheet: View {
                     .fixedSize()
                 }
             }
+            .duoTrailingCommit(metrics)
 
             DatePickerFormRow(
                 title: L10n.s("截止日期（可选）"),
@@ -481,10 +606,39 @@ struct CreateSheet: View {
             Text(L10n.s("衡量方式：默认按任务完成推进"))
                 .font(GSFont.semibold(GSFont.base, relativeTo: .caption))
                 .foregroundStyle(GSColor.textSecondary)
+        }
+    }
 
-            saveError
-            PrimaryButton(title: L10n.s("保存"), height: 46) {
-                save()
+    private func goalForm(_ metrics: DuoLayoutMetrics) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if metrics.isInnerLandscape {
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        typePresetChips(metrics)
+                        goalNameField
+                        goalCategoryField
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 14) {
+                        goalEmojiField
+                        goalPlanFields(metrics)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                typePresetChips(metrics)
+                goalNameField
+                goalCategoryField
+                goalEmojiField
+                goalPlanFields(metrics)
+            }
+
+            if !metrics.isInnerLandscape {
+                saveError(metrics)
+                PrimaryButton(title: L10n.s("保存"), height: 46) {
+                    save()
+                }
+                .duoTrailingCommit(metrics)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -492,8 +646,8 @@ struct CreateSheet: View {
     }
 
     private func configureIfNeeded() {
-        guard !didConfigure else { return }
-        didConfigure = true
+        guard !store.createDraft.didConfigure else { return }
+        store.createDraft.didConfigure = true
         sheetOpenedAt = Date()
         if lockToGoalMode || store.createSheetMode == .goal {
             mode = .goal
@@ -838,7 +992,7 @@ struct CreateSheet: View {
         !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isRegenerating
     }
 
-    private var regenWallOverlay: some View {
+    private func regenWallOverlay(_ metrics: DuoLayoutMetrics) -> some View {
         ZStack {
             Color.black.opacity(0.35)
                 .ignoresSafeArea()
@@ -868,6 +1022,7 @@ struct CreateSheet: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!canSaveDraftNow)
+                .duoTrailingCommit(metrics)
                 Button {
                     showRegenWall = false
                     activePaywall = .regen
@@ -881,6 +1036,7 @@ struct CreateSheet: View {
                         .clipShape(RoundedRectangle(cornerRadius: GSRadius.panel, style: .continuous))
                 }
                 .buttonStyle(.plain)
+                .duoTrailingCommit(metrics)
                 Button {
                     showRegenWall = false
                 } label: {
@@ -908,6 +1064,10 @@ struct CreateSheet: View {
             .background(GSColor.surfaceCard)
             .clipShape(RoundedRectangle(cornerRadius: GSRadius.panel, style: .continuous))
             .padding(.horizontal, 28)
+            .frame(maxWidth: metrics.isInnerLandscape ? DuoLayoutMetrics.lightCardMaxWidth : .infinity)
+            .frame(maxWidth: .infinity)
+            .frame(maxHeight: .infinity, alignment: metrics.isInnerLandscape ? .bottom : .center)
+            .padding(.bottom, metrics.isInnerLandscape ? 24 : 0)
         }
     }
 }
@@ -993,6 +1153,7 @@ struct TomorrowPreviewSheet: View {
             }
             .padding(.horizontal, GSSpacing.page)
             .padding(.vertical, 16)
+            .duoCreateFormConstrained()
             .background(PageBackground())
             .navigationTitle(L10n.s("明日预览"))
             .navigationBarTitleDisplayMode(.inline)
