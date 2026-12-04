@@ -174,26 +174,10 @@ struct RootTabView: View {
     private var goals: [Goal]
     @Query(sort: \TaskItem.sortOrder) private var tasks: [TaskItem]
     @State private var createSheetDetent: PresentationDetent = .large
-    @State private var canvasSize: CGSize = .zero
-
-    /// Inner landscape is `.regular` with width > height. Compact must stay
-    /// on the system tab bar so outer-fold chrome and rotate are untouched.
-    private var isInnerLandscape: Bool {
-        horizontalSizeClass == .regular && canvasSize.width > canvasSize.height
-    }
 
     var body: some View {
         rootTabView
         .ignoresSafeArea(.keyboard)
-        .background {
-            GeometryReader { geo in
-                Color.clear
-                    .onAppear { canvasSize = geo.size }
-                    .onChange(of: geo.size) { _, newSize in
-                        canvasSize = newSize
-                    }
-            }
-        }
         .onChange(of: store.showFinishFocusConfirm) { wasShowing, isShowing in
             if wasShowing, !isShowing {
                 store.handleFinishFocusConfirmDismissed(context: context, goals: goals)
@@ -316,8 +300,8 @@ struct RootTabView: View {
     }
 
     private var rootTabView: some View {
-        // `.tabItem` UITabBar (not `Tab { }`). Do not mark TabView compact —
-        // that leaks into window traits and `DuoOrientation.mask` then locks portrait.
+        // `.tabItem` UITabBar (not `Tab { }`). Do not mark TabView or the
+        // window compact — that leaks into `DuoOrientation.mask` and locks portrait.
         TabView(selection: $store.selectedTab) {
             tabPage(.today)
                 .tabItem { tabLabel(.today) }
@@ -335,14 +319,8 @@ struct RootTabView: View {
                 .tabItem { tabLabel(.profile) }
                 .tag(AppStore.AppTab.profile)
         }
-        .toolbar(isInnerLandscape ? .hidden : .automatic, for: .tabBar)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if isInnerLandscape {
-                DuoInnerBottomTabBar(selection: $store.selectedTab)
-            }
-        }
         .modifier(LockSystemTabBarToBottom())
-        .modifier(RootTabBarChrome(hideSystemTabBar: isInnerLandscape))
+        .modifier(RootTabBarChrome())
     }
 
     /// Only the selected page is mounted, matching the previous switch.
@@ -363,7 +341,8 @@ struct RootTabView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .toolbar(isInnerLandscape ? .hidden : .automatic, for: .tabBar)
+        // Window size class, not the tab controller's compact override.
+        .environment(\.horizontalSizeClass, horizontalSizeClass)
     }
 
     private func tabLabel(_ tab: AppStore.AppTab) -> some View {
@@ -385,49 +364,9 @@ private struct LockSystemTabBarToBottom: ViewModifier {
     }
 }
 
-private struct DuoInnerBottomTabBar: View {
-    @Binding var selection: AppStore.AppTab
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(AppStore.AppTab.allCases) { tab in
-                Button {
-                    selection = tab
-                } label: {
-                    VStack(spacing: 4) {
-                        GSIcon(
-                            name: tab.icon,
-                            size: 22,
-                            color: selection == tab ? GSColor.brandDeep : Color(hex: 0x1A1A1A),
-                            lineWidth: 1.75
-                        )
-                        Text(tab.title)
-                            .font(GSFont.semibold(GSFont.xs))
-                            .foregroundStyle(selection == tab ? GSColor.brandDeep : Color(hex: 0x1A1A1A))
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 8)
-                    .padding(.bottom, 6)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tab.title)
-            }
-        }
-        .background(GSColor.surfaceCard.opacity(0.94))
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(GSColor.border)
-                .frame(height: 0.5)
-        }
-    }
-}
-
 /// Opaque system tab bar while Reduce Transparency or Increase Contrast is on.
 /// Turning both off clears that appearance so iOS 26 Liquid Glass comes back.
 private struct RootTabBarChrome: ViewModifier {
-    var hideSystemTabBar = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
@@ -437,7 +376,7 @@ private struct RootTabBarChrome: ViewModifier {
 
     func body(content: Content) -> some View {
         content.background {
-            TabBarOpaqueBridge(forceOpaque: forceOpaque, hideSystemTabBar: hideSystemTabBar)
+            TabBarOpaqueBridge(forceOpaque: forceOpaque)
                 .frame(width: 0, height: 0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -447,7 +386,6 @@ private struct RootTabBarChrome: ViewModifier {
 
 private struct TabBarOpaqueBridge: UIViewControllerRepresentable {
     var forceOpaque: Bool
-    var hideSystemTabBar: Bool
 
     func makeUIViewController(context: Context) -> TabBarOpaqueBridgeController {
         TabBarOpaqueBridgeController()
@@ -455,14 +393,12 @@ private struct TabBarOpaqueBridge: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: TabBarOpaqueBridgeController, context: Context) {
         controller.forceOpaque = forceOpaque
-        controller.hideSystemTabBar = hideSystemTabBar
         controller.apply()
     }
 }
 
 private final class TabBarOpaqueBridgeController: UIViewController {
     var forceOpaque = false
-    var hideSystemTabBar = false
     private var tokens: [NSObjectProtocol] = []
     private var contrastRegistration: (any UITraitChangeRegistration)?
     private var appliedOpaque: Bool?
@@ -502,7 +438,7 @@ private final class TabBarOpaqueBridgeController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        lockBottomSystemTabBar()
+        pinSystemTabBarToBottom()
         if styledBar == nil || appliedOpaque != Optional(forceOpaque) {
             apply()
         }
@@ -516,7 +452,7 @@ private final class TabBarOpaqueBridgeController: UIViewController {
     }
 
     func apply() {
-        lockBottomSystemTabBar()
+        pinSystemTabBarToBottom()
         guard let tabBar = resolveTabBar() else { return }
         if styledBar !== tabBar {
             styledBar = tabBar
@@ -546,19 +482,51 @@ private final class TabBarOpaqueBridgeController: UIViewController {
         }
     }
 
-    /// Inner regular cannot host a bottom system tab; hide it and keep window
-    /// traits `.regular` so rotate still works. Compact restores the system bar.
-    private func lockBottomSystemTabBar() {
+    /// Inner `.regular` uses iPad-style floating chrome. Override compact on
+    /// the tab controller only; restore descendants from the window class.
+    /// Never write `window` / `windowScene` traitOverrides.
+    private func pinSystemTabBarToBottom() {
         guard let tabs = resolveTabBarController() else { return }
-        if #available(iOS 18.0, *) {
-            tabs.mode = .tabBar
-            tabs.sidebar.isHidden = true
-            tabs.isTabBarHidden = hideSystemTabBar
+        let window = view.window
+        let windowClass = window?.traitCollection.horizontalSizeClass
+            ?? window?.windowScene?.traitCollection.horizontalSizeClass
+
+        if windowClass == .regular {
+            tabs.traitOverrides.horizontalSizeClass = .compact
+            applySizeClassOverride(.regular, toDescendantsOf: tabs)
+
+            let windowLeaked = window?.traitCollection.horizontalSizeClass == .compact
+            let sceneLeaked = window?.windowScene?.traitCollection.horizontalSizeClass == .compact
+            if windowLeaked || sceneLeaked {
+                tabs.traitOverrides.horizontalSizeClass = .unspecified
+                applySizeClassOverride(.unspecified, toDescendantsOf: tabs)
+            }
+        } else {
+            tabs.traitOverrides.horizontalSizeClass = .unspecified
+            applySizeClassOverride(.unspecified, toDescendantsOf: tabs)
         }
-        tabs.tabBar.isHidden = hideSystemTabBar
-        tabs.tabBar.alpha = hideSystemTabBar ? 0 : 1
+
+        tabs.tabBar.isHidden = false
+        tabs.tabBar.alpha = 1
         if #available(iOS 26.0, *) {
             tabs.tabBarMinimizeBehavior = .never
+        }
+    }
+
+    private func applySizeClassOverride(
+        _ sizeClass: UIUserInterfaceSizeClass,
+        toDescendantsOf controller: UIViewController
+    ) {
+        var stack = controller.children
+        if let tabs = controller as? UITabBarController {
+            stack.append(contentsOf: tabs.viewControllers ?? [])
+        }
+        var seen = Set<ObjectIdentifier>()
+        while let next = stack.popLast() {
+            let id = ObjectIdentifier(next)
+            if !seen.insert(id).inserted { continue }
+            next.traitOverrides.horizontalSizeClass = sizeClass
+            stack.append(contentsOf: next.children)
         }
     }
 

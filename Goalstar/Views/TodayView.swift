@@ -184,7 +184,7 @@ struct TodayView: View {
         .duoPagePadding(metrics)
         .padding(.top, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .safeAreaPadding(metrics.isInnerLandscape ? .top : [])
+        .safeAreaPadding(metrics.isInnerLandscape ? [.top, .bottom] : [])
     }
 
     // MARK: - States
