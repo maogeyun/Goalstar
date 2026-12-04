@@ -300,8 +300,8 @@ struct RootTabView: View {
     }
 
     private var rootTabView: some View {
-        // `Tab { }` / `.tabBarOnly` is iPad adaptive chrome: a no-op on compact
-        // iPhone, and a trailing Liquid Glass capsule on inner `.regular`.
+        // `.tabItem` UITabBar (not `Tab { }`). Do not mark TabView compact —
+        // that leaks into window traits and `DuoOrientation.mask` then locks portrait.
         TabView(selection: $store.selectedTab) {
             tabPage(.today)
                 .tabItem { tabLabel(.today) }
@@ -319,7 +319,6 @@ struct RootTabView: View {
                 .tabItem { tabLabel(.profile) }
                 .tag(AppStore.AppTab.profile)
         }
-        .environment(\.horizontalSizeClass, .compact)
         .modifier(LockSystemTabBarToBottom())
         .modifier(RootTabBarChrome())
     }
@@ -342,7 +341,6 @@ struct RootTabView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .environment(\.horizontalSizeClass, horizontalSizeClass)
     }
 
     private func tabLabel(_ tab: AppStore.AppTab) -> some View {
@@ -357,7 +355,11 @@ struct RootTabView: View {
 private struct LockSystemTabBarToBottom: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content.tabBarMinimizeBehavior(.never)
+            content
+                .tabViewSidebarVisibility(.hidden)
+                .tabBarMinimizeBehavior(.never)
+        } else if #available(iOS 18.0, *) {
+            content.tabViewSidebarVisibility(.hidden)
         } else {
             content
         }
@@ -438,7 +440,7 @@ private final class TabBarOpaqueBridgeController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        lockTabBarToCompactBottom()
+        lockBottomSystemTabBar()
         if styledBar == nil || appliedOpaque != Optional(forceOpaque) {
             apply()
         }
@@ -452,7 +454,7 @@ private final class TabBarOpaqueBridgeController: UIViewController {
     }
 
     func apply() {
-        lockTabBarToCompactBottom()
+        lockBottomSystemTabBar()
         guard let tabBar = resolveTabBar() else { return }
         if styledBar !== tabBar {
             styledBar = tabBar
@@ -482,13 +484,16 @@ private final class TabBarOpaqueBridgeController: UIViewController {
         }
     }
 
-    /// Compact traits on the `UITabBar` only — not the tab controller — so Duo
-    /// pages keep the window's `.regular` size class.
-    private func lockTabBarToCompactBottom() {
-        guard let tabBar = resolveTabBar() else { return }
-        tabBar.traitOverrides.horizontalSizeClass = .compact
+    /// Force tab-bar chrome without compact size-class overrides (those lock
+    /// `DuoOrientation.mask` to portrait). Pages keep the window's `.regular`.
+    private func lockBottomSystemTabBar() {
+        guard let tabs = resolveTabBarController() else { return }
+        if #available(iOS 18.0, *) {
+            tabs.mode = .tabBar
+            tabs.sidebar.isHidden = true
+        }
         if #available(iOS 26.0, *) {
-            resolveTabBarController()?.tabBarMinimizeBehavior = .never
+            tabs.tabBarMinimizeBehavior = .never
         }
     }
 
