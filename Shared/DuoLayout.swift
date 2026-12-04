@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 enum DuoLayoutKind: Equatable {
     case compact
@@ -313,28 +312,5 @@ private struct DuoCreateSheetPresentationModifier: ViewModifier {
         } else {
             content.presentationDetents([.medium, .large], selection: $detent)
         }
-    }
-}
-
-enum DuoOrientation {
-    static func mask(for window: UIWindow?) -> UIInterfaceOrientationMask {
-        let sizeClass = window?.traitCollection.horizontalSizeClass
-            ?? window?.windowScene?.traitCollection.horizontalSizeClass
-        if sizeClass == .regular {
-            return [.portrait, .landscapeLeft, .landscapeRight]
-        }
-        return .portrait
-    }
-
-    static func apply(for window: UIWindow?) {
-        guard let scene = window?.windowScene else { return }
-        let mask = mask(for: window)
-        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
-    }
-
-    static func applyCurrent() {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
-        apply(for: window)
     }
 }
