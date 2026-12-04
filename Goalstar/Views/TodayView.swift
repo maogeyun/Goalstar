@@ -98,7 +98,9 @@ struct TodayView: View {
     @ViewBuilder
     private func todayCanvas(_ metrics: DuoLayoutMetrics) -> some View {
         ZStack(alignment: .bottomTrailing) {
-            if metrics.isInnerLandscape, !isRefreshing, !noGoals {
+            if !isRefreshing, noGoals, metrics.isInner {
+                innerEmptyCanvas(metrics)
+            } else if metrics.isInnerLandscape, !noGoals {
                 VStack(alignment: .leading, spacing: GSSpacing.lg) {
                     GreetingBar(
                         title: GSFormat.greetingLine(name: store.displayUserName),
@@ -125,7 +127,7 @@ struct TodayView: View {
                             )
 
                             if noGoals {
-                                DuoLandscapeEmpty(metrics: metrics) { emptyNoGoals }
+                                emptyNoGoals
                             } else if hasGoalsNoTasks {
                                 emptyNoTasks(metrics)
                             } else if allComplete {
@@ -150,9 +152,49 @@ struct TodayView: View {
         }
     }
 
+    /// Inner empty only. Compact still uses `emptyNoGoals` + top padding.
+    private func innerEmptyCanvas(_ metrics: DuoLayoutMetrics) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                GreetingBar(
+                    title: GSFormat.greetingLine(name: store.displayUserName),
+                    subtitle: GSFormat.dateLine()
+                )
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
+
+                if metrics.isInnerLandscape {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: metrics.keepOut)
+                        emptyNoGoalsCard
+                            .frame(maxWidth: DuoLayoutMetrics.emptyMaxWidth)
+                            .frame(maxWidth: .infinity)
+                            .padding(.bottom, 8)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    HStack(spacing: 0) {
+                        Color.clear
+                            .frame(width: metrics.paneWidth + metrics.keepOut)
+                        emptyNoGoalsCard
+                            .frame(maxWidth: metrics.paneWidth)
+                            .frame(width: metrics.paneWidth)
+                    }
+                }
+            }
+            .duoPagePadding(metrics)
+            .padding(.top, 8)
+            .frame(minHeight: metrics.size.height, alignment: .top)
+        }
+        .safeAreaPadding(metrics.isInnerLandscape ? .top : [])
+        .skeletonRefreshable(isRefreshing: $isRefreshing) {
+            await store.refreshTodayPage(context: context, goals: activeGoals, tasks: allTasks)
+        }
+    }
+
     // MARK: - States
 
-    private var emptyNoGoals: some View {
+    private var emptyNoGoalsCard: some View {
         let showOneLiner = GoalstarFeatureFlags.showsOnDeviceGoalDraftEntry
         return EmptyStateCard(
             icon: .star,
@@ -163,6 +205,7 @@ struct TodayView: View {
             secondaryAction: showOneLiner
                 ? { store.openCreateSheet(mode: .goal, entry: .standard) }
                 : nil,
+            pinActionToTrailingPane: false,
             action: {
                 store.openCreateSheet(
                     mode: .goal,
@@ -170,7 +213,11 @@ struct TodayView: View {
                 )
             }
         )
-        .padding(.top, 80)
+    }
+
+    private var emptyNoGoals: some View {
+        emptyNoGoalsCard
+            .padding(.top, 80)
     }
 
     private func emptyNoTasks(_ metrics: DuoLayoutMetrics) -> some View {

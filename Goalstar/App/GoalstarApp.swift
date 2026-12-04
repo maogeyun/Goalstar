@@ -300,50 +300,8 @@ struct RootTabView: View {
     }
 
     private var rootTabView: some View {
-        Group {
-            if #available(iOS 18.0, *) {
-                modernTabs
-            } else {
-                legacyTabs
-            }
-        }
-        .modifier(RootTabBarChrome())
-    }
-
-    @available(iOS 18.0, *)
-    private var modernTabs: some View {
-        TabView(selection: $store.selectedTab) {
-            Tab(value: AppStore.AppTab.today) {
-                tabPage(.today)
-            } label: {
-                tabLabel(.today)
-            }
-            Tab(value: AppStore.AppTab.goals) {
-                tabPage(.goals)
-            } label: {
-                tabLabel(.goals)
-            }
-            Tab(value: AppStore.AppTab.focus) {
-                tabPage(.focus)
-            } label: {
-                tabLabel(.focus)
-            }
-            Tab(value: AppStore.AppTab.data) {
-                tabPage(.data)
-            } label: {
-                tabLabel(.data)
-            }
-            Tab(value: AppStore.AppTab.profile) {
-                tabPage(.profile)
-            } label: {
-                tabLabel(.profile)
-            }
-        }
-        // Inner `.regular` would otherwise promote `Tab()` to a trailing sidebar.
-        .tabViewStyle(.tabBarOnly)
-    }
-
-    private var legacyTabs: some View {
+        // `Tab { }` / `.tabBarOnly` is iPad adaptive chrome: a no-op on compact
+        // iPhone, and a trailing Liquid Glass capsule on inner `.regular`.
         TabView(selection: $store.selectedTab) {
             tabPage(.today)
                 .tabItem { tabLabel(.today) }
@@ -361,6 +319,9 @@ struct RootTabView: View {
                 .tabItem { tabLabel(.profile) }
                 .tag(AppStore.AppTab.profile)
         }
+        .environment(\.horizontalSizeClass, .compact)
+        .modifier(LockSystemTabBarToBottom())
+        .modifier(RootTabBarChrome())
     }
 
     /// Only the selected page is mounted, matching the previous switch.
@@ -381,6 +342,7 @@ struct RootTabView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.horizontalSizeClass, horizontalSizeClass)
     }
 
     private func tabLabel(_ tab: AppStore.AppTab) -> some View {
@@ -388,6 +350,16 @@ struct RootTabView: View {
             Text(tab.title)
         } icon: {
             GSTabSymbol.image(tab)
+        }
+    }
+}
+
+private struct LockSystemTabBarToBottom: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.never)
+        } else {
+            content
         }
     }
 }
@@ -466,6 +438,7 @@ private final class TabBarOpaqueBridgeController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        lockTabBarToCompactBottom()
         if styledBar == nil || appliedOpaque != Optional(forceOpaque) {
             apply()
         }
@@ -479,6 +452,7 @@ private final class TabBarOpaqueBridgeController: UIViewController {
     }
 
     func apply() {
+        lockTabBarToCompactBottom()
         guard let tabBar = resolveTabBar() else { return }
         if styledBar !== tabBar {
             styledBar = tabBar
@@ -508,6 +482,16 @@ private final class TabBarOpaqueBridgeController: UIViewController {
         }
     }
 
+    /// Compact traits on the `UITabBar` only — not the tab controller — so Duo
+    /// pages keep the window's `.regular` size class.
+    private func lockTabBarToCompactBottom() {
+        guard let tabBar = resolveTabBar() else { return }
+        tabBar.traitOverrides.horizontalSizeClass = .compact
+        if #available(iOS 26.0, *) {
+            resolveTabBarController()?.tabBarMinimizeBehavior = .never
+        }
+    }
+
     private func applyItemColors(to appearance: UITabBarAppearance) {
         let selected = UIColor(GSColor.brandDeep)
         let normal = UIColor(Color(hex: 0x1A1A1A))
@@ -523,21 +507,25 @@ private final class TabBarOpaqueBridgeController: UIViewController {
         }
     }
 
-    private func resolveTabBar() -> UITabBar? {
-        if let bar = tabBarController?.tabBar { return bar }
+    private func resolveTabBarController() -> UITabBarController? {
+        if let tabs = tabBarController { return tabs }
         var ancestor = parent
         while let current = ancestor {
-            if let tabs = current as? UITabBarController { return tabs.tabBar }
+            if let tabs = current as? UITabBarController { return tabs }
             ancestor = current.parent
         }
         guard let root = view.window?.rootViewController else { return nil }
-        return firstTabBar(in: root)
+        return firstTabBarController(in: root)
     }
 
-    private func firstTabBar(in controller: UIViewController) -> UITabBar? {
-        if let tabs = controller as? UITabBarController { return tabs.tabBar }
+    private func resolveTabBar() -> UITabBar? {
+        resolveTabBarController()?.tabBar
+    }
+
+    private func firstTabBarController(in controller: UIViewController) -> UITabBarController? {
+        if let tabs = controller as? UITabBarController { return tabs }
         for child in controller.children {
-            if let bar = firstTabBar(in: child) { return bar }
+            if let tabs = firstTabBarController(in: child) { return tabs }
         }
         return nil
     }
