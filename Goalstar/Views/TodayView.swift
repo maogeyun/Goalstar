@@ -153,43 +153,38 @@ struct TodayView: View {
     }
 
     /// Inner empty only. Compact still uses `emptyNoGoals` + top padding.
+    /// Landscape must not use ScrollView: it proposes unbounded height, so
+    /// Spacer collapses to `minLength` and the card sits on the hinge.
     private func innerEmptyCanvas(_ metrics: DuoLayoutMetrics) -> some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                GreetingBar(
-                    title: GSFormat.greetingLine(name: store.displayUserName),
-                    subtitle: GSFormat.dateLine()
-                )
-                .fixedSize(horizontal: false, vertical: true)
-                .layoutPriority(1)
+        VStack(alignment: .leading, spacing: GSSpacing.lg) {
+            GreetingBar(
+                title: GSFormat.greetingLine(name: store.displayUserName),
+                subtitle: GSFormat.dateLine()
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
 
-                if metrics.isInnerLandscape {
-                    VStack(spacing: 0) {
-                        Spacer(minLength: metrics.keepOut)
-                        emptyNoGoalsCard
-                            .frame(maxWidth: DuoLayoutMetrics.emptyMaxWidth)
-                            .frame(maxWidth: .infinity)
-                            .padding(.bottom, 8)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    HStack(spacing: 0) {
-                        Color.clear
-                            .frame(width: metrics.paneWidth + metrics.keepOut)
-                        emptyNoGoalsCard
-                            .frame(maxWidth: metrics.paneWidth)
-                            .frame(width: metrics.paneWidth)
-                    }
+            if metrics.isInnerLandscape {
+                Spacer(minLength: metrics.keepOut)
+                emptyNoGoalsCard
+                    .frame(maxWidth: DuoLayoutMetrics.emptyMaxWidth)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 8)
+            } else {
+                HStack(spacing: 0) {
+                    Color.clear
+                        .frame(width: metrics.paneWidth + metrics.keepOut)
+                    emptyNoGoalsCard
+                        .frame(maxWidth: metrics.paneWidth)
+                        .frame(width: metrics.paneWidth)
                 }
+                Spacer(minLength: 0)
             }
-            .duoPagePadding(metrics)
-            .padding(.top, 8)
-            .frame(minHeight: metrics.size.height, alignment: .top)
         }
+        .duoPagePadding(metrics)
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .safeAreaPadding(metrics.isInnerLandscape ? .top : [])
-        .skeletonRefreshable(isRefreshing: $isRefreshing) {
-            await store.refreshTodayPage(context: context, goals: activeGoals, tasks: allTasks)
-        }
     }
 
     // MARK: - States
