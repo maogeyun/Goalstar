@@ -20,6 +20,7 @@ struct GoalsView: View {
 
     private var active: [Goal] { goals.filter { !$0.isCompleted } }
     private var completed: [Goal] { goals.filter(\.isCompleted) }
+    private var isFullyEmpty: Bool { active.isEmpty && completed.isEmpty }
 
     private var detailGoal: Goal? {
         guard let detailGoalID else { return nil }
@@ -29,72 +30,18 @@ struct GoalsView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             PageBackground()
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    if isRefreshing {
-                        GoalsPageSkeleton()
+            DuoReader { metrics in
+                ZStack(alignment: .bottomTrailing) {
+                    if !isRefreshing, isFullyEmpty, metrics.isInner {
+                        innerEmptyCanvas(metrics)
                     } else {
-                        GreetingBar(
-                            title: L10n.s("我的目标"),
-                            subtitle: L10n.f("共 %d 个进行中 · %d 个已归档", active.count, completed.count),
-                            reverse: true
-                        )
-
-                        if active.isEmpty {
-                            emptyState
-                        } else {
-                            overviewCard
-                            VStack(alignment: .leading, spacing: 12) {
-                                SectionHeader(title: L10n.s("进行中的目标"))
-                                ForEach(active, id: \.id) { goal in
-                                    Button {
-                                        detailGoalID = goal.id
-                                    } label: {
-                                        GoalCardView(goal: goal)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .contextMenu {
-                                        Button {
-                                            store.setPrimaryGoal(goal, context: context, goals: goals)
-                                        } label: {
-                                            Label(L10n.s("设为主要目标"), systemImage: "star")
-                                        }
-                                        Button(role: .destructive) {
-                                            pendingArchiveGoalID = goal.id
-                                            showArchiveConfirm = true
-                                        } label: {
-                                            Label(L10n.s("归档"), systemImage: "archivebox")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        if !completed.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                SectionHeader(title: L10n.s("已归档的目标"))
-                                ForEach(completed, id: \.id) { goal in
-                                    Button {
-                                        detailGoalID = goal.id
-                                    } label: {
-                                        completedRow(goal)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
+                        populatedCanvas(metrics)
                     }
-                }
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
-            }
-            .skeletonRefreshable(isRefreshing: $isRefreshing) {
-                await store.refreshGoalsPage(context: context, goals: goals, tasks: allTasks)
-            }
 
-            FABButton { store.openCreateSheet(mode: .goal) }
-                .padding(.trailing, GSSpacing.page)
-                .padding(.bottom, GSSpacing.page)
+                    FABButton { store.openCreateSheet(mode: .goal) }
+                        .duoFABPadding(metrics)
+                }
+            }
         }
         .onChange(of: store.showGoalDetail) { _, show in
             if show, let id = store.selectedGoalID {
@@ -120,6 +67,7 @@ struct GoalsView: View {
                     sessions: sessions
                 )
                 .environmentObject(store)
+                .duoSheetPresentation(compactDetents: [.large])
             }
         }
         .onChange(of: detailGoalID) { _, id in
@@ -145,17 +93,147 @@ struct GoalsView: View {
         }
     }
 
-    private var emptyState: some View {
+    private func populatedCanvas(_ metrics: DuoLayoutMetrics) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                if isRefreshing {
+                    GoalsPageSkeleton()
+                } else {
+                    goalsGreeting
+
+                    if active.isEmpty {
+                        DuoLandscapeEmpty(metrics: metrics) {
+                            emptyStateCard
+                                .padding(.top, 40)
+                        }
+                    } else {
+                        overviewCard
+                        goalGrid(
+                            title: L10n.s("进行中的目标"),
+                            goals: active,
+                            metrics: metrics,
+                            archived: false
+                        )
+                    }
+
+                    if !completed.isEmpty {
+                        goalGrid(
+                            title: L10n.s("已归档的目标"),
+                            goals: completed,
+                            metrics: metrics,
+                            archived: true
+                        )
+                    }
+                }
+            }
+            .duoPagePadding(metrics)
+            .padding(.top, 8)
+        }
+        .skeletonRefreshable(isRefreshing: $isRefreshing) {
+            await store.refreshGoalsPage(context: context, goals: goals, tasks: allTasks)
+        }
+    }
+
+    /// Inner empty only. Compact / filled grids stay on `populatedCanvas`.
+    private func innerEmptyCanvas(_ metrics: DuoLayoutMetrics) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                goalsGreeting
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
+
+                if metrics.isInnerLandscape {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: metrics.keepOut)
+                        emptyStateCard
+                            .frame(maxWidth: DuoLayoutMetrics.emptyMaxWidth)
+                            .frame(maxWidth: .infinity)
+                            .padding(.bottom, 8)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    innerPortraitEmptyCard(metrics)
+                }
+            }
+            .duoPagePadding(metrics)
+            .padding(.top, 8)
+            .frame(minHeight: metrics.size.height, alignment: .top)
+        }
+        .safeAreaPadding(metrics.isInnerLandscape ? .top : [])
+        .skeletonRefreshable(isRefreshing: $isRefreshing) {
+            await store.refreshGoalsPage(context: context, goals: goals, tasks: allTasks)
+        }
+    }
+
+    private func innerPortraitEmptyCard(_ metrics: DuoLayoutMetrics) -> some View {
+        HStack(spacing: 0) {
+            Color.clear
+                .frame(width: metrics.paneWidth + metrics.keepOut)
+            emptyStateCard
+                .frame(maxWidth: metrics.paneWidth)
+                .frame(width: metrics.paneWidth)
+        }
+    }
+
+    private var goalsGreeting: some View {
+        GreetingBar(
+            title: L10n.s("我的目标"),
+            subtitle: L10n.f("共 %d 个进行中 · %d 个已归档", active.count, completed.count),
+            reverse: true
+        )
+    }
+
+    private func goalGrid(
+        title: String,
+        goals: [Goal],
+        metrics: DuoLayoutMetrics,
+        archived: Bool
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: title)
+            LazyVGrid(columns: metrics.landscapeGridColumns, spacing: 12) {
+                ForEach(goals, id: \.id) { goal in
+                    Button {
+                        detailGoalID = goal.id
+                    } label: {
+                        if archived {
+                            completedRow(goal)
+                        } else {
+                            GoalCardView(goal: goal)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        if !archived {
+                            Button {
+                                store.setPrimaryGoal(goal, context: context, goals: self.goals)
+                            } label: {
+                                Label(L10n.s("设为主要目标"), systemImage: "star")
+                            }
+                            Button(role: .destructive) {
+                                pendingArchiveGoalID = goal.id
+                                showArchiveConfirm = true
+                            } label: {
+                                Label(L10n.s("归档"), systemImage: "archivebox")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var emptyStateCard: some View {
         EmptyStateCard(
             icon: .target,
             title: L10n.s("还没有进行中的目标"),
             message: L10n.s("创建目标后，今日任务会更有方向"),
             actionTitle: L10n.s("创建目标"),
+            pinActionToTrailingPane: false,
             action: {
                 store.openCreateSheet(mode: .goal)
             }
         )
-        .padding(.top, 40)
     }
 
     private var overviewCard: some View {

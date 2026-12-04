@@ -17,24 +17,38 @@ struct ProPaywallSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    headerCard
-                    benefitsCard
-                    pricingCard
-                    actionsCard
-                    if let statusMessage {
-                        Text(statusMessage)
-                            .font(GSFont.semibold(GSFont.sm))
-                            .foregroundStyle(GSColor.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+            DuoReader { metrics in
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        headerCard
+                        benefitsCard
+                        pricingCard
+                        if !metrics.isInnerLandscape {
+                            actionsCard(metrics)
+                        }
+                        if let statusMessage {
+                            Text(statusMessage)
+                                .font(GSFont.semibold(GSFont.sm))
+                                .foregroundStyle(GSColor.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        footerNote
                     }
-                    footerNote
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .duoPagePadding(metrics)
+                    .padding(.top, 8)
+                    .padding(.bottom, 32)
+                    .duoPaywallForm(metrics)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
-                .padding(.bottom, 32)
+                .safeAreaInset(edge: .bottom) {
+                    if metrics.isInnerLandscape {
+                        actionsCard(metrics)
+                            .padding(.horizontal, metrics.margin)
+                            .padding(.bottom, 8)
+                            .duoPaywallForm(metrics)
+                            .background(PageBackground().ignoresSafeArea(edges: .bottom))
+                    }
+                }
             }
             .background(PageBackground())
             .navigationTitle(L10n.s("Goalstar Pro"))
@@ -49,6 +63,7 @@ struct ProPaywallSheet: View {
             }
             .sheet(isPresented: $showPrivacy) {
                 ProfilePrivacySheet()
+                    .duoSheetPresentation()
             }
         }
     }
@@ -182,7 +197,7 @@ struct ProPaywallSheet: View {
         !store.isPro && !store.isProPurchaseInFlight && store.proProductPrice != nil
     }
 
-    private var actionsCard: some View {
+    private func actionsCard(_ metrics: DuoLayoutMetrics) -> some View {
         VStack(spacing: 10) {
             PrimaryButton(title: purchaseTitle, filled: store.isPro ? false : canPurchase) {
                 if store.isPro {
@@ -205,6 +220,7 @@ struct ProPaywallSheet: View {
         }
         .frame(maxWidth: .infinity)
         .gsCard(radius: GSRadius.panel, padding: 16)
+        .duoTrailingCommit(metrics)
     }
 
     private var footerNote: some View {

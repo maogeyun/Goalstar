@@ -26,15 +26,28 @@ struct ProfileView: View {
     var body: some View {
         ZStack {
             PageBackground()
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    GreetingBar(title: L10n.s("我的"), subtitle: L10n.s("账户与偏好设置"), reverse: true)
-                    userCard
-                    achievementCard
-                    menuList
+            DuoReader { metrics in
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        GreetingBar(title: L10n.s("我的"), subtitle: L10n.s("账户与偏好设置"), reverse: true)
+                        if metrics.isInnerLandscape {
+                            DuoSplit(leadingFraction: 0.4, leading: {
+                                VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                                    userCard
+                                    achievementCard
+                                }
+                            }, trailing: {
+                                menuList
+                            })
+                        } else {
+                            userCard
+                            achievementCard
+                            menuList
+                        }
+                    }
+                    .duoPagePadding(metrics)
+                    .padding(.top, 8)
                 }
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
             }
         }
         .onAppear {
@@ -42,39 +55,44 @@ struct ProfileView: View {
             store.loadProStatus()
         }
         .sheet(item: $activeSheet) { sheet in
-            switch sheet {
-            case .editName:
-                EditProfileSheet()
-                    .environmentObject(store)
-            case .reminders:
-                ProfileRemindersSheet()
-                    .environmentObject(store)
-            case .theme:
-                ProfileInfoSheet(
-                    title: L10n.s("主题切换"),
-                    message: L10n.s("当前为浅色模式，与设计稿一致。深色模式将在后续版本推出。")
-                )
-            case .storage:
-                ProfileInfoSheet(
-                    title: L10n.s("数据存储"),
-                    message: L10n.s("目标、任务与专注记录保存在本机。卸载 App 后数据不会自动恢复。")
-                )
-            case .about:
-                ProfileAboutSheet(version: appVersion) {
-                    activeSheet = .privacy
+            Group {
+                switch sheet {
+                case .editName:
+                    EditProfileSheet()
+                        .environmentObject(store)
+                case .reminders:
+                    ProfileRemindersSheet()
+                        .environmentObject(store)
+                case .theme:
+                    ProfileInfoSheet(
+                        title: L10n.s("主题切换"),
+                        message: L10n.s("当前为浅色模式，与设计稿一致。深色模式将在后续版本推出。")
+                    )
+                case .storage:
+                    ProfileInfoSheet(
+                        title: L10n.s("数据存储"),
+                        message: L10n.s("目标、任务与专注记录保存在本机。卸载 App 后数据不会自动恢复。")
+                    )
+                case .about:
+                    ProfileAboutSheet(version: appVersion) {
+                        activeSheet = .privacy
+                    }
+                case .privacy:
+                    ProfilePrivacySheet()
                 }
-            case .privacy:
-                ProfilePrivacySheet()
             }
+            .duoSheetPresentation()
         }
         .sheet(isPresented: $showLockSettings) {
             LockScreenSettingsView()
                 .environmentObject(store)
+                .duoSheetPresentation()
         }
         .sheet(isPresented: $showLanguageSettings) {
             LanguageSettingsView()
                 .environmentObject(store)
                 .environmentObject(languages)
+                .duoSheetPresentation()
         }
     }
 
@@ -235,22 +253,26 @@ private struct EditProfileSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(L10n.s("显示名称"))
-                    .font(GSFont.semibold(GSFont.md))
-                    .foregroundStyle(GSColor.textSecondary)
-                TextField(L10n.s("输入昵称"), text: $name)
-                    .textFieldStyle(GSTextFieldStyle())
-                Text(L10n.s("昵称仅保存在本机。"))
-                    .font(GSFont.semibold(GSFont.sm))
-                    .foregroundStyle(GSColor.textSecondary)
-                Spacer()
-                PrimaryButton(title: L10n.s("保存")) {
-                    store.updateUserName(name, context: context)
-                    dismiss()
+            DuoReader { metrics in
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(L10n.s("显示名称"))
+                        .font(GSFont.semibold(GSFont.md))
+                        .foregroundStyle(GSColor.textSecondary)
+                    TextField(L10n.s("输入昵称"), text: $name)
+                        .textFieldStyle(GSTextFieldStyle())
+                    Text(L10n.s("昵称仅保存在本机。"))
+                        .font(GSFont.semibold(GSFont.sm))
+                        .foregroundStyle(GSColor.textSecondary)
+                    Spacer()
+                    PrimaryButton(title: L10n.s("保存")) {
+                        store.updateUserName(name, context: context)
+                        dismiss()
+                    }
+                    .duoTrailingCommit(metrics)
                 }
+                .padding(metrics.margin)
+                .duoSettingsConstrained()
             }
-            .padding(16)
             .background(PageBackground())
             .navigationTitle(L10n.s("编辑资料"))
             .navigationBarTitleDisplayMode(.inline)
@@ -314,6 +336,7 @@ private struct ProfileRemindersSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
+                .duoSettingsConstrained()
             }
             .background(PageBackground())
             .navigationTitle(L10n.s("提醒设置"))
@@ -412,6 +435,7 @@ private struct ProfileInfoSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(16)
+                    .duoSettingsConstrained()
             }
             .background(PageBackground())
             .navigationTitle(title)
@@ -472,6 +496,7 @@ private struct ProfileAboutSheet: View {
                 Spacer()
             }
             .padding(20)
+            .duoSettingsConstrained()
             .background(PageBackground())
             .navigationTitle(L10n.s("关于"))
             .navigationBarTitleDisplayMode(.inline)
@@ -504,6 +529,7 @@ struct ProfilePrivacySheet: View {
                         .padding(.top, 8)
                 }
                 .padding(16)
+                .duoSettingsConstrained()
             }
             .background(PageBackground())
             .navigationTitle(L10n.s("隐私政策"))

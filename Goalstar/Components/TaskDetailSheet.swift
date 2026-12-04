@@ -27,19 +27,23 @@ struct TaskDetailSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    headerCard
-                    scheduleCard
-                    associationCard
-                    notesCard
-                    reminderCard
-                    actionsCard
+            DuoReader { metrics in
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        headerCard
+                        scheduleCard
+                        associationCard
+                        notesCard
+                        reminderCard
+                        actionsCard
+                            .duoTrailingCommit(metrics)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, metrics.margin)
+                    .padding(.top, 8)
+                    .padding(.bottom, 32)
+                    .duoCreateFormConstrained()
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
-                .padding(.bottom, 32)
             }
             .background(PageBackground())
             .navigationTitle(L10n.s("任务详情"))

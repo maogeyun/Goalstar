@@ -52,38 +52,8 @@ struct TodayView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             PageBackground()
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    if isRefreshing {
-                        TodayPageSkeleton()
-                    } else {
-                        GreetingBar(
-                            title: GSFormat.greetingLine(name: store.displayUserName),
-                            subtitle: GSFormat.dateLine()
-                        )
-
-                        if noGoals {
-                            emptyNoGoals
-                        } else if hasGoalsNoTasks {
-                            emptyNoTasks
-                        } else if allComplete {
-                            completeState
-                        } else {
-                            mainState
-                        }
-                    }
-                }
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
-            }
-            .skeletonRefreshable(isRefreshing: $isRefreshing) {
-                await store.refreshTodayPage(context: context, goals: activeGoals, tasks: allTasks)
-            }
-
-            if !noGoals {
-                FABButton { store.openCreateSheet() }
-                    .padding(.trailing, GSSpacing.page)
-                    .padding(.bottom, GSSpacing.page)
+            DuoReader { metrics in
+                todayCanvas(metrics)
             }
         }
         .onAppear {
@@ -99,7 +69,7 @@ struct TodayView: View {
             if let task = detailTask {
                 TaskDetailSheet(task: task, goals: activeGoals, allTasks: allTasks)
                     .environmentObject(store)
-                    .presentationDetents([.medium, .large])
+                    .duoSheetPresentation()
             }
         }
         .onChange(of: detailTaskID) { _, id in
@@ -125,9 +95,101 @@ struct TodayView: View {
         }
     }
 
+    @ViewBuilder
+    private func todayCanvas(_ metrics: DuoLayoutMetrics) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            if !isRefreshing, noGoals, metrics.isInner {
+                innerEmptyCanvas(metrics)
+            } else if metrics.isInnerLandscape, !noGoals {
+                VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                    GreetingBar(
+                        title: GSFormat.greetingLine(name: store.displayUserName),
+                        subtitle: GSFormat.dateLine()
+                    )
+                    if hasGoalsNoTasks {
+                        emptyNoTasks(metrics)
+                    } else {
+                        todayLandscapeSplit(metrics)
+                            .frame(maxHeight: .infinity)
+                    }
+                }
+                .duoPagePadding(metrics)
+                .padding(.top, 8)
+            } else {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        if isRefreshing {
+                            TodayPageSkeleton()
+                        } else {
+                            GreetingBar(
+                                title: GSFormat.greetingLine(name: store.displayUserName),
+                                subtitle: GSFormat.dateLine()
+                            )
+
+                            if noGoals {
+                                emptyNoGoals
+                            } else if hasGoalsNoTasks {
+                                emptyNoTasks(metrics)
+                            } else if allComplete {
+                                completeState
+                            } else {
+                                mainState
+                            }
+                        }
+                    }
+                    .duoPagePadding(metrics)
+                    .padding(.top, 8)
+                }
+                .skeletonRefreshable(isRefreshing: $isRefreshing) {
+                    await store.refreshTodayPage(context: context, goals: activeGoals, tasks: allTasks)
+                }
+            }
+
+            if !noGoals {
+                FABButton { store.openCreateSheet() }
+                    .duoFABPadding(metrics)
+            }
+        }
+    }
+
+    /// Inner empty only. Compact still uses `emptyNoGoals` + top padding.
+    /// Landscape must not use ScrollView: it proposes unbounded height, so
+    /// Spacer collapses to `minLength` and the card sits on the hinge.
+    private func innerEmptyCanvas(_ metrics: DuoLayoutMetrics) -> some View {
+        VStack(alignment: .leading, spacing: GSSpacing.lg) {
+            GreetingBar(
+                title: GSFormat.greetingLine(name: store.displayUserName),
+                subtitle: GSFormat.dateLine()
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
+
+            if metrics.isInnerLandscape {
+                Spacer(minLength: metrics.keepOut)
+                emptyNoGoalsCard
+                    .frame(maxWidth: DuoLayoutMetrics.emptyMaxWidth)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 8)
+            } else {
+                HStack(spacing: 0) {
+                    Color.clear
+                        .frame(width: metrics.paneWidth + metrics.keepOut)
+                    emptyNoGoalsCard
+                        .frame(maxWidth: metrics.paneWidth)
+                        .frame(width: metrics.paneWidth)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .duoPagePadding(metrics)
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .safeAreaPadding(metrics.isInnerLandscape ? [.top, .bottom] : [])
+    }
+
     // MARK: - States
 
-    private var emptyNoGoals: some View {
+    private var emptyNoGoalsCard: some View {
         let showOneLiner = GoalstarFeatureFlags.showsOnDeviceGoalDraftEntry
         return EmptyStateCard(
             icon: .star,
@@ -138,6 +200,7 @@ struct TodayView: View {
             secondaryAction: showOneLiner
                 ? { store.openCreateSheet(mode: .goal, entry: .standard) }
                 : nil,
+            pinActionToTrailingPane: false,
             action: {
                 store.openCreateSheet(
                     mode: .goal,
@@ -145,24 +208,49 @@ struct TodayView: View {
                 )
             }
         )
-        .padding(.top, 80)
     }
 
-    private var emptyNoTasks: some View {
+    private var emptyNoGoals: some View {
+        emptyNoGoalsCard
+            .padding(.top, 80)
+    }
+
+    private func emptyNoTasks(_ metrics: DuoLayoutMetrics) -> some View {
         VStack(alignment: .leading, spacing: GSSpacing.lg) {
             if !store.widgetGuideDismissed && !widgetBannerHiddenThisSession {
                 widgetPromoBanner
             }
-            progressCard
-            EmptyStateCard(
-                icon: .checkCircle,
-                title: L10n.s("今天还没有任务"),
-                message: L10n.s("为目标添加今日任务，开始推进"),
-                actionTitle: L10n.s("添加今日任务"),
-                action: {
-                    store.openCreateSheet(mode: .task)
-                }
-            )
+            if metrics.isInnerLandscape {
+                DuoSplit(leadingFraction: 0.4, leading: {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        progressCard
+                        Spacer(minLength: 0)
+                        PrimaryButton(title: L10n.s("添加今日任务"), height: 48) {
+                            store.openCreateSheet(mode: .task)
+                        }
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                }, trailing: {
+                    EmptyStateCard(
+                        icon: .checkCircle,
+                        title: L10n.s("今天还没有任务"),
+                        message: L10n.s("为目标添加今日任务，开始推进")
+                    )
+                    .duoEmptyCard(metrics)
+                })
+                .frame(minHeight: 280)
+            } else {
+                progressCard
+                EmptyStateCard(
+                    icon: .checkCircle,
+                    title: L10n.s("今天还没有任务"),
+                    message: L10n.s("为目标添加今日任务，开始推进"),
+                    actionTitle: L10n.s("添加今日任务"),
+                    action: {
+                        store.openCreateSheet(mode: .task)
+                    }
+                )
+            }
         }
     }
 
@@ -192,6 +280,31 @@ struct TodayView: View {
                 completedTasksSection
             }
         }
+    }
+
+    private func todayLandscapeSplit(_ metrics: DuoLayoutMetrics) -> some View {
+        DuoSplit(leadingFraction: 0.4, leading: {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                progressCard
+                Spacer(minLength: 12)
+                PrimaryButton(title: L10n.s("添加今日任务"), height: 48) {
+                    store.openCreateSheet(mode: .task)
+                }
+            }
+        }, trailing: {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                if !pendingTasks.isEmpty {
+                    pendingTasksSection
+                }
+                if !skippedTasks.isEmpty {
+                    skippedTasksSection
+                }
+                if !completedTasks.isEmpty {
+                    completedTasksSection
+                }
+            }
+            .gsCard(radius: GSRadius.panel, padding: 16)
+        })
     }
 
     // MARK: - Sections

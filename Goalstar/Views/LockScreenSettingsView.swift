@@ -144,6 +144,7 @@ struct LockScreenSettingsView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
+                .duoSettingsConstrained()
             }
             .background(PageBackground())
             .navigationTitle(L10n.s("锁屏待办"))

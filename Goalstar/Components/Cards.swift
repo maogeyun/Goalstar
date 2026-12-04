@@ -375,19 +375,22 @@ struct GoalCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                HStack(spacing: 6) {
+            HStack(alignment: .top) {
+                HStack(alignment: .top, spacing: 6) {
                     Circle()
                         .fill(Color(hex: goal.accentHex))
                         .frame(width: 8, height: 8)
+                        .padding(.top, 7)
                     Text(goal.name)
                         .font(GSFont.semibold(GSFont.xxl))
                         .foregroundStyle(GSColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 Text("\(Int(goal.progress * 100))%")
                     .font(GSFont.semibold(GSFont.xl))
                     .foregroundStyle(GSColor.textPrimary)
+                    .fixedSize()
             }
 
             GeometryReader { geo in
@@ -473,7 +476,11 @@ struct EmptyStateCard: View {
     var secondaryAction: (() -> Void)? = nil
     var compact: Bool = false
     var embedded: Bool = false
+    /// When false, the primary button stays full card width (empty card lives in one pane).
+    var pinActionToTrailingPane: Bool = true
     var action: (() -> Void)? = nil
+
+    @Environment(\.duoLayout) private var metrics
 
     var body: some View {
         VStack(spacing: compact ? 10 : 16) {
@@ -501,16 +508,20 @@ struct EmptyStateCard: View {
                             .foregroundStyle(GSColor.brand)
                     }
                     .buttonStyle(.plain)
+                    .duoTrailingCommit(pinActionToTrailingPane ? metrics : .compactFallback)
                 } else {
                     PrimaryButton(title: actionTitle, action: action)
+                        .duoTrailingCommit(pinActionToTrailingPane ? metrics : .compactFallback)
                     if let secondaryActionTitle, let secondaryAction {
                         OutlineActionButton(title: secondaryActionTitle, action: secondaryAction)
+                            .duoTrailingCommit(pinActionToTrailingPane ? metrics : .compactFallback)
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity)
         .modifier(EmptyStateCardStyle(compact: compact, embedded: embedded))
+        .duoEmptyCard(metrics)
     }
 }
 

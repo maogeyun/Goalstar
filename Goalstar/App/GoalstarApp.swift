@@ -3,6 +3,38 @@ import SwiftData
 import UIKit
 import UserNotifications
 
+enum DuoOrientation {
+    static func mask(for window: UIWindow?) -> UIInterfaceOrientationMask {
+        let sizeClass = window?.traitCollection.horizontalSizeClass
+            ?? window?.windowScene?.traitCollection.horizontalSizeClass
+        if sizeClass == .regular {
+            return [.portrait, .landscapeLeft, .landscapeRight]
+        }
+        return .portrait
+    }
+
+    static func apply(for window: UIWindow?) {
+        guard let scene = window?.windowScene else { return }
+        let mask = mask(for: window)
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
+    }
+
+    static func applyCurrent() {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first
+        apply(for: window)
+    }
+}
+
+final class GoalstarAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        supportedInterfaceOrientationsFor window: UIWindow?
+    ) -> UIInterfaceOrientationMask {
+        DuoOrientation.mask(for: window)
+    }
+}
+
 final class AppNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
@@ -17,6 +49,7 @@ final class AppNotificationDelegate: NSObject, UNUserNotificationCenterDelegate 
 
 @main
 struct GoalstarApp: App {
+    @UIApplicationDelegateAdaptor(GoalstarAppDelegate.self) private var appDelegate
     @StateObject private var store = AppStore()
     @StateObject private var languageStore = AppLanguageStore()
     @State private var showSplash = true
@@ -136,6 +169,7 @@ struct RootTabView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query(filter: #Predicate<Goal> { !$0.isCompleted }, sort: \Goal.createdAt)
     private var goals: [Goal]
     @Query(sort: \TaskItem.sortOrder) private var tasks: [TaskItem]
@@ -158,6 +192,10 @@ struct RootTabView: View {
             store.loadProfile(context: context)
             store.reconcileFocusFromLiveActivityIfNeeded()
             store.consumePendingEndFocusFromLiveActivity(goals: goals)
+            DuoOrientation.applyCurrent()
+        }
+        .onChange(of: horizontalSizeClass) { _, _ in
+            DuoOrientation.applyCurrent()
         }
         .sheet(isPresented: $store.showCreateSheet, onDismiss: {
             let goalID = store.consumePendingGoalDetail()
@@ -176,13 +214,13 @@ struct RootTabView: View {
         }) {
             CreateSheet()
                 .environmentObject(store)
-                .presentationDetents([.medium, .large], selection: $createSheetDetent)
+                .duoCreateSheetPresentation(detent: $createSheetDetent)
                 .onAppear { createSheetDetent = .large }
         }
         .sheet(isPresented: $store.showProPaywall) {
             ProPaywallSheet()
                 .environmentObject(store)
-                .presentationDetents([.large, .medium])
+                .duoSheetPresentation(compactDetents: [.large, .medium])
         }
         .sheet(isPresented: $store.showTomorrowPreview, onDismiss: {
             DispatchQueue.main.async {
@@ -262,48 +300,8 @@ struct RootTabView: View {
     }
 
     private var rootTabView: some View {
-        Group {
-            if #available(iOS 18.0, *) {
-                modernTabs
-            } else {
-                legacyTabs
-            }
-        }
-        .modifier(RootTabBarChrome())
-    }
-
-    @available(iOS 18.0, *)
-    private var modernTabs: some View {
-        TabView(selection: $store.selectedTab) {
-            Tab(value: AppStore.AppTab.today) {
-                tabPage(.today)
-            } label: {
-                tabLabel(.today)
-            }
-            Tab(value: AppStore.AppTab.goals) {
-                tabPage(.goals)
-            } label: {
-                tabLabel(.goals)
-            }
-            Tab(value: AppStore.AppTab.focus) {
-                tabPage(.focus)
-            } label: {
-                tabLabel(.focus)
-            }
-            Tab(value: AppStore.AppTab.data) {
-                tabPage(.data)
-            } label: {
-                tabLabel(.data)
-            }
-            Tab(value: AppStore.AppTab.profile) {
-                tabPage(.profile)
-            } label: {
-                tabLabel(.profile)
-            }
-        }
-    }
-
-    private var legacyTabs: some View {
+        // `.tabItem` UITabBar (not `Tab { }`). Do not mark TabView or the
+        // window compact — that leaks into `DuoOrientation.mask` and locks portrait.
         TabView(selection: $store.selectedTab) {
             tabPage(.today)
                 .tabItem { tabLabel(.today) }
@@ -321,6 +319,8 @@ struct RootTabView: View {
                 .tabItem { tabLabel(.profile) }
                 .tag(AppStore.AppTab.profile)
         }
+        .modifier(LockSystemTabBarToBottom())
+        .modifier(RootTabBarChrome())
     }
 
     /// Only the selected page is mounted, matching the previous switch.
@@ -341,6 +341,8 @@ struct RootTabView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Window size class, not the tab controller's compact override.
+        .environment(\.horizontalSizeClass, horizontalSizeClass)
     }
 
     private func tabLabel(_ tab: AppStore.AppTab) -> some View {
@@ -348,6 +350,16 @@ struct RootTabView: View {
             Text(tab.title)
         } icon: {
             GSTabSymbol.image(tab)
+        }
+    }
+}
+
+private struct LockSystemTabBarToBottom: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.never)
+        } else {
+            content
         }
     }
 }
@@ -426,6 +438,7 @@ private final class TabBarOpaqueBridgeController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        pinSystemTabBarToBottom()
         if styledBar == nil || appliedOpaque != Optional(forceOpaque) {
             apply()
         }
@@ -439,6 +452,7 @@ private final class TabBarOpaqueBridgeController: UIViewController {
     }
 
     func apply() {
+        pinSystemTabBarToBottom()
         guard let tabBar = resolveTabBar() else { return }
         if styledBar !== tabBar {
             styledBar = tabBar
@@ -468,6 +482,54 @@ private final class TabBarOpaqueBridgeController: UIViewController {
         }
     }
 
+    /// Inner `.regular` uses iPad-style floating chrome. Override compact on
+    /// the tab controller only; restore descendants from the window class.
+    /// Never write `window` / `windowScene` traitOverrides.
+    private func pinSystemTabBarToBottom() {
+        guard let tabs = resolveTabBarController() else { return }
+        let window = view.window
+        let windowClass = window?.traitCollection.horizontalSizeClass
+            ?? window?.windowScene?.traitCollection.horizontalSizeClass
+
+        if windowClass == .regular {
+            tabs.traitOverrides.horizontalSizeClass = .compact
+            applySizeClassOverride(.regular, toDescendantsOf: tabs)
+
+            let windowLeaked = window?.traitCollection.horizontalSizeClass == .compact
+            let sceneLeaked = window?.windowScene?.traitCollection.horizontalSizeClass == .compact
+            if windowLeaked || sceneLeaked {
+                tabs.traitOverrides.horizontalSizeClass = .unspecified
+                applySizeClassOverride(.unspecified, toDescendantsOf: tabs)
+            }
+        } else {
+            tabs.traitOverrides.horizontalSizeClass = .unspecified
+            applySizeClassOverride(.unspecified, toDescendantsOf: tabs)
+        }
+
+        tabs.tabBar.isHidden = false
+        tabs.tabBar.alpha = 1
+        if #available(iOS 26.0, *) {
+            tabs.tabBarMinimizeBehavior = .never
+        }
+    }
+
+    private func applySizeClassOverride(
+        _ sizeClass: UIUserInterfaceSizeClass,
+        toDescendantsOf controller: UIViewController
+    ) {
+        var stack = controller.children
+        if let tabs = controller as? UITabBarController {
+            stack.append(contentsOf: tabs.viewControllers ?? [])
+        }
+        var seen = Set<ObjectIdentifier>()
+        while let next = stack.popLast() {
+            let id = ObjectIdentifier(next)
+            if !seen.insert(id).inserted { continue }
+            next.traitOverrides.horizontalSizeClass = sizeClass
+            stack.append(contentsOf: next.children)
+        }
+    }
+
     private func applyItemColors(to appearance: UITabBarAppearance) {
         let selected = UIColor(GSColor.brandDeep)
         let normal = UIColor(Color(hex: 0x1A1A1A))
@@ -483,21 +545,25 @@ private final class TabBarOpaqueBridgeController: UIViewController {
         }
     }
 
-    private func resolveTabBar() -> UITabBar? {
-        if let bar = tabBarController?.tabBar { return bar }
+    private func resolveTabBarController() -> UITabBarController? {
+        if let tabs = tabBarController { return tabs }
         var ancestor = parent
         while let current = ancestor {
-            if let tabs = current as? UITabBarController { return tabs.tabBar }
+            if let tabs = current as? UITabBarController { return tabs }
             ancestor = current.parent
         }
         guard let root = view.window?.rootViewController else { return nil }
-        return firstTabBar(in: root)
+        return firstTabBarController(in: root)
     }
 
-    private func firstTabBar(in controller: UIViewController) -> UITabBar? {
-        if let tabs = controller as? UITabBarController { return tabs.tabBar }
+    private func resolveTabBar() -> UITabBar? {
+        resolveTabBarController()?.tabBar
+    }
+
+    private func firstTabBarController(in controller: UIViewController) -> UITabBarController? {
+        if let tabs = controller as? UITabBarController { return tabs }
         for child in controller.children {
-            if let bar = firstTabBar(in: child) { return bar }
+            if let tabs = firstTabBarController(in: child) { return tabs }
         }
         return nil
     }

@@ -49,20 +49,49 @@ struct GoalDetailView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    headerCard
-                    milestonesCard
-                    tasksCard
-                    if !recentSessions.isEmpty {
-                        sessionsCard
+            DuoReader { metrics in
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        if metrics.isInnerLandscape {
+                            DuoSplit(leadingFraction: 0.4, leading: {
+                                headerCard
+                            }, trailing: {
+                                VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                                    milestonesCard(metrics)
+                                    tasksCard(metrics)
+                                    if !recentSessions.isEmpty {
+                                        sessionsCard
+                                    }
+                                    actionsCard
+                                }
+                            })
+                        } else {
+                            headerCard
+                            milestonesCard(metrics)
+                            tasksCard(metrics)
+                            if !recentSessions.isEmpty {
+                                sessionsCard
+                            }
+                            actionsCard
+                                .duoTrailingCommit(metrics)
+                        }
                     }
-                    actionsCard
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .duoPagePadding(metrics)
+                    .padding(.top, 8)
+                    .padding(.bottom, 40)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
-                .padding(.bottom, 40)
+                .safeAreaInset(edge: .bottom) {
+                    if metrics.isInnerLandscape, !isArchived {
+                        PrimaryButton(title: L10n.s("添加任务"), icon: .plus, filled: false) {
+                            dismiss()
+                            store.openCreateSheetAfterDismiss(mode: .task, preferredGoalID: goal.id)
+                        }
+                        .padding(.horizontal, metrics.margin)
+                        .padding(.bottom, 8)
+                        .background(PageBackground().ignoresSafeArea(edges: .bottom))
+                    }
+                }
             }
             .background(PageBackground())
             .navigationTitle(L10n.s("目标详情"))
@@ -113,18 +142,18 @@ struct GoalDetailView: View {
                         allTasks: allTasks
                     )
                     .environmentObject(store)
-                    .presentationDetents([.medium, .large])
+                    .duoSheetPresentation()
                 }
             }
             .sheet(isPresented: $showCreateMilestone) {
                 CreateMilestoneSheet(goal: goal)
                     .environmentObject(store)
-                    .presentationDetents([.medium, .large])
+                    .duoSheetPresentation()
             }
             .sheet(item: $editingMilestone) { milestone in
                 CreateMilestoneSheet(goal: goal, milestone: milestone)
                     .environmentObject(store)
-                    .presentationDetents([.medium, .large])
+                    .duoSheetPresentation()
             }
             .onChange(of: detailTaskID) { _, id in
                 if let id, allTasks.first(where: { $0.id == id }) == nil {
@@ -193,7 +222,7 @@ struct GoalDetailView: View {
         .gsCard(radius: GSRadius.panel, padding: 16)
     }
 
-    private var milestonesCard: some View {
+    private func milestonesCard(_ metrics: DuoLayoutMetrics) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: L10n.s("阶段计划"))
             if goal.sortedMilestones.isEmpty {
@@ -273,13 +302,14 @@ struct GoalDetailView: View {
                 PrimaryButton(title: L10n.s("添加阶段"), icon: .plus, filled: false) {
                     showCreateMilestone = true
                 }
+                .duoTrailingCommit(metrics)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .gsCard(radius: GSRadius.panel, padding: 16)
     }
 
-    private var tasksCard: some View {
+    private func tasksCard(_ metrics: DuoLayoutMetrics) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 SectionHeader(title: L10n.s("关联任务"))
@@ -320,11 +350,12 @@ struct GoalDetailView: View {
                     .buttonStyle(.plain)
                 }
             }
-            if !isArchived {
+            if !isArchived, !metrics.isInnerLandscape {
                 PrimaryButton(title: L10n.s("添加任务"), icon: .plus, filled: false) {
                     dismiss()
                     store.openCreateSheetAfterDismiss(mode: .task, preferredGoalID: goal.id)
                 }
+                .duoTrailingCommit(metrics)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
