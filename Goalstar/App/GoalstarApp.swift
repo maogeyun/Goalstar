@@ -215,12 +215,14 @@ struct RootTabView: View {
             CreateSheet()
                 .environmentObject(store)
                 .duoCreateSheetPresentation(detent: $createSheetDetent)
+                .duoSheetAvoidsVerticalTabRail()
                 .onAppear { createSheetDetent = .large }
         }
         .sheet(isPresented: $store.showProPaywall) {
             ProPaywallSheet()
                 .environmentObject(store)
                 .duoSheetPresentation(compactDetents: [.large, .medium])
+                .duoSheetAvoidsVerticalTabRail()
         }
         .sheet(isPresented: $store.showTomorrowPreview, onDismiss: {
             DispatchQueue.main.async {
@@ -558,6 +560,168 @@ private final class TabBarOpaqueBridgeController: UIViewController {
 
     private func resolveTabBar() -> UITabBar? {
         resolveTabBarController()?.tabBar
+    }
+
+    private func firstTabBarController(in controller: UIViewController) -> UITabBarController? {
+        if let tabs = controller as? UITabBarController { return tabs }
+        for child in controller.children {
+            if let tabs = firstTabBarController(in: child) { return tabs }
+        }
+        return nil
+    }
+}
+
+/// D5d/D5h: page-sheet dimming covers only the content canvas, not the
+/// trailing vertical system tab rail. Compact / bottom tab is a no-op.
+extension View {
+    func duoSheetAvoidsVerticalTabRail() -> some View {
+        modifier(DuoSheetRailClearanceModifier())
+    }
+}
+
+private struct DuoSheetRailClearanceModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content.background {
+            DuoSheetRailClearanceBridge()
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct DuoSheetRailClearanceBridge: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> DuoSheetRailClearanceController {
+        DuoSheetRailClearanceController()
+    }
+
+    func updateUIViewController(_ controller: DuoSheetRailClearanceController, context: Context) {
+        controller.apply()
+    }
+}
+
+private final class DuoSheetRailClearanceController: UIViewController {
+    private weak var contentScrim: UIView?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        apply()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        apply()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        contentScrim?.removeFromSuperview()
+        contentScrim = nil
+    }
+
+    deinit {
+        contentScrim?.removeFromSuperview()
+    }
+
+    func apply() {
+        guard let host = sheetHost() else { return }
+        let window = view.window ?? host.view.window
+        let rail = verticalTabRailWidth(in: window)
+        if rail <= 1 {
+            host.sheetPresentationController?.largestUndimmedDetentIdentifier = nil
+            hideSystemDimming(from: host, hidden: false)
+            contentScrim?.removeFromSuperview()
+            contentScrim = nil
+            return
+        }
+
+        host.sheetPresentationController?.largestUndimmedDetentIdentifier = .large
+        hideSystemDimming(from: host, hidden: true)
+        installContentScrim(for: host, railWidth: rail)
+    }
+
+    private func sheetHost() -> UIViewController? {
+        var current: UIViewController? = self
+        while let controller = current {
+            if controller.presentingViewController != nil {
+                return controller
+            }
+            current = controller.parent
+        }
+        return nil
+    }
+
+    private func verticalTabRailWidth(in window: UIWindow?) -> CGFloat {
+        guard let window, let root = window.rootViewController else { return 0 }
+        guard let tabs = firstTabBarController(in: root) else { return 0 }
+        let bar = tabs.tabBar
+        guard !bar.isHidden, bar.alpha > 0.01 else { return 0 }
+        let frame = bar.convert(bar.bounds, to: window)
+        guard frame.height > frame.width + 8 else { return 0 }
+        if frame.minX > window.bounds.midX {
+            return max(0, window.bounds.maxX - frame.minX)
+        }
+        if frame.maxX < window.bounds.midX {
+            return max(0, frame.maxX - window.bounds.minX)
+        }
+        return 0
+    }
+
+    private func hideSystemDimming(from host: UIViewController, hidden: Bool) {
+        guard let container = host.view.superview?.superview ?? host.view.window else { return }
+        func walk(_ view: UIView) {
+            let name = NSStringFromClass(type(of: view))
+            if name.localizedCaseInsensitiveContains("dimming") {
+                view.isHidden = hidden
+            }
+            view.subviews.forEach(walk)
+        }
+        walk(container)
+    }
+
+    private func installContentScrim(for host: UIViewController, railWidth: CGFloat) {
+        guard let presenter = host.presentingViewController else { return }
+        let canvas: UIView
+        if let root = presenter.view.window?.rootViewController,
+           let tabs = firstTabBarController(in: root),
+           let selected = tabs.selectedViewController {
+            canvas = selected.view
+        } else {
+            canvas = presenter.view
+        }
+        if contentScrim == nil {
+            let scrim = UIView()
+            scrim.backgroundColor = UIColor.black.withAlphaComponent(0.32)
+            scrim.isUserInteractionEnabled = true
+            canvas.addSubview(scrim)
+            contentScrim = scrim
+        }
+        if contentScrim?.superview !== canvas {
+            contentScrim?.removeFromSuperview()
+            if let scrim = contentScrim {
+                canvas.addSubview(scrim)
+            }
+        }
+        var frame = canvas.bounds
+        if let window = canvas.window ?? view.window {
+            let canvasInWindow = canvas.convert(canvas.bounds, to: window)
+            let railMinX = window.bounds.maxX - railWidth
+            if canvas.effectiveUserInterfaceLayoutDirection == .rightToLeft {
+                let overlap = max(0, (window.bounds.minX + railWidth) - canvasInWindow.minX)
+                frame.origin.x += overlap
+                frame.size.width -= overlap
+            } else if canvasInWindow.maxX > railMinX + 1 {
+                frame.size.width -= min(frame.width, canvasInWindow.maxX - railMinX)
+            }
+        }
+        contentScrim?.autoresizingMask = []
+        contentScrim?.frame = frame
     }
 
     private func firstTabBarController(in controller: UIViewController) -> UITabBarController? {

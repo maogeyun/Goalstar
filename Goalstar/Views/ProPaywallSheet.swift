@@ -184,22 +184,15 @@ struct ProPaywallSheet: View {
         if store.isProPurchaseInFlight {
             return L10n.s("购买中…")
         }
-        if store.isProProductLoading {
-            return L10n.s("正在获取价格…")
-        }
         if let price = store.proProductPrice {
             return L10n.f("购买终身 Pro · %@", price)
         }
         return L10n.s("暂时无法购买")
     }
 
-    private var canPurchase: Bool {
-        !store.isPro && !store.isProPurchaseInFlight && store.proProductPrice != nil
-    }
-
     private func actionsCard(_ metrics: DuoLayoutMetrics) -> some View {
         VStack(spacing: 10) {
-            PrimaryButton(title: purchaseTitle, filled: store.isPro ? false : canPurchase) {
+            PrimaryButton(title: purchaseTitle, filled: !store.isPro) {
                 if store.isPro {
                     dismiss()
                     return
@@ -211,7 +204,6 @@ struct ProPaywallSheet: View {
                 Task { await purchase() }
             }
             .disabled(store.isProPurchaseInFlight)
-            .opacity(store.isPro || canPurchase || store.isProPurchaseInFlight || store.proProductPrice == nil ? 1 : 0.55)
 
             OutlineActionButton(title: store.isProPurchaseInFlight ? L10n.s("处理中…") : L10n.s("恢复购买")) {
                 Task { await restore() }
