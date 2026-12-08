@@ -581,12 +581,14 @@ extension View {
 
 private struct DuoSheetRailClearanceModifier: ViewModifier {
     func body(content: Content) -> some View {
-        content.background {
-            DuoSheetRailClearanceBridge()
-                .frame(width: 0, height: 0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
+        content
+            .presentationCompactAdaptation(.none)
+            .background {
+                DuoSheetRailClearanceBridge()
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
     }
 }
 
@@ -632,6 +634,14 @@ private final class DuoSheetRailClearanceController: UIViewController {
     func apply() {
         guard let host = sheetHost() else { return }
         let window = view.window ?? host.view.window
+        let windowClass = window?.traitCollection.horizontalSizeClass
+            ?? window?.windowScene?.traitCollection.horizontalSizeClass
+
+        if windowClass == .regular {
+            host.traitOverrides.horizontalSizeClass = .regular
+            pinSheetToLargePage(host)
+        }
+
         let rail = verticalTabRailWidth(in: window)
         if rail <= 1 {
             host.sheetPresentationController?.largestUndimmedDetentIdentifier = nil
@@ -641,9 +651,21 @@ private final class DuoSheetRailClearanceController: UIViewController {
             return
         }
 
-        host.sheetPresentationController?.largestUndimmedDetentIdentifier = .large
+        // Match the selected detent — `.large` is ignored while the sheet is at `.medium`.
+        if let sheet = host.sheetPresentationController {
+            let current = sheet.selectedDetentIdentifier ?? .large
+            sheet.largestUndimmedDetentIdentifier = current
+        }
         hideSystemDimming(from: host, hidden: true)
         installContentScrim(for: host, railWidth: rail)
+    }
+
+    private func pinSheetToLargePage(_ host: UIViewController) {
+        guard let sheet = host.sheetPresentationController else { return }
+        sheet.detents = [.large()]
+        sheet.selectedDetentIdentifier = .large
+        sheet.prefersEdgeAttachedInCompactHeight = false
+        sheet.prefersScrollingExpandsWhenScrolledToEdge = true
     }
 
     private func sheetHost() -> UIViewController? {

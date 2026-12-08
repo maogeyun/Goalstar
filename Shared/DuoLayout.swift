@@ -286,9 +286,12 @@ private struct DuoSheetPresentationModifier: ViewModifier {
             if #available(iOS 18.0, *) {
                 content
                     .presentationSizing(.page)
-                    .presentationDetents([.large])
+                    .presentationDetents([.large], selection: .constant(.large))
+                    .presentationCompactAdaptation(.none)
             } else {
-                content.presentationDetents([.large])
+                content
+                    .presentationDetents([.large], selection: .constant(.large))
+                    .presentationCompactAdaptation(.none)
             }
         } else {
             content.presentationDetents(compactDetents)
@@ -305,9 +308,12 @@ private struct DuoCreateSheetPresentationModifier: ViewModifier {
             if #available(iOS 18.0, *) {
                 content
                     .presentationSizing(.page)
-                    .presentationDetents([.large])
+                    .presentationDetents([.large], selection: .constant(.large))
+                    .presentationCompactAdaptation(.none)
             } else {
-                content.presentationDetents([.large])
+                content
+                    .presentationDetents([.large], selection: .constant(.large))
+                    .presentationCompactAdaptation(.none)
             }
         } else {
             content.presentationDetents([.medium, .large], selection: $detent)

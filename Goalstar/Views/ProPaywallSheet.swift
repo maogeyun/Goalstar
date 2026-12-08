@@ -18,35 +18,39 @@ struct ProPaywallSheet: View {
     var body: some View {
         NavigationStack {
             DuoReader { metrics in
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                        headerCard
-                        benefitsCard
-                        pricingCard
-                        if !metrics.isInnerLandscape {
-                            actionsCard(metrics)
+                // Width>height even if the sheet leaked compact: pin CTA in-bounds
+                // so a medium detent cannot clip safeAreaInset.
+                let pinActionsToBottom = metrics.size.width > metrics.size.height
+                VStack(spacing: 0) {
+                    ScrollView(showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                            headerCard
+                            benefitsCard
+                            pricingCard
+                            if !pinActionsToBottom {
+                                actionsCard(metrics)
+                            }
+                            if let statusMessage {
+                                Text(statusMessage)
+                                    .font(GSFont.semibold(GSFont.sm))
+                                    .foregroundStyle(GSColor.textSecondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            footerNote
                         }
-                        if let statusMessage {
-                            Text(statusMessage)
-                                .font(GSFont.semibold(GSFont.sm))
-                                .foregroundStyle(GSColor.textSecondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        footerNote
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .duoPagePadding(metrics)
+                        .padding(.top, 8)
+                        .padding(.bottom, pinActionsToBottom ? 16 : 32)
+                        .duoPaywallForm(metrics)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .duoPagePadding(metrics)
-                    .padding(.top, 8)
-                    .padding(.bottom, 32)
-                    .duoPaywallForm(metrics)
-                }
-                .safeAreaInset(edge: .bottom) {
-                    if metrics.isInnerLandscape {
+                    if pinActionsToBottom {
                         actionsCard(metrics)
                             .padding(.horizontal, metrics.margin)
+                            .padding(.top, 8)
                             .padding(.bottom, 8)
                             .duoPaywallForm(metrics)
-                            .background(PageBackground().ignoresSafeArea(edges: .bottom))
+                            .background(PageBackground())
                     }
                 }
             }
