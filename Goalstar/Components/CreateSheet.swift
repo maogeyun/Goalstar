@@ -196,7 +196,7 @@ struct CreateSheet: View {
         .sheet(item: $activePaywall) { context in
             ProPaywallSheet(context: context)
                 .environmentObject(store)
-                .duoSheetPresentation()
+                .duoSheetPresentation(compactDetents: [.large])
                 .duoSheetAvoidsVerticalTabRail()
         }
     }

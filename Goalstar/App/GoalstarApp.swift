@@ -221,7 +221,7 @@ struct RootTabView: View {
         .sheet(isPresented: $store.showProPaywall) {
             ProPaywallSheet()
                 .environmentObject(store)
-                .duoSheetPresentation(compactDetents: [.large, .medium])
+                .duoSheetPresentation(compactDetents: [.large])
                 .duoSheetAvoidsVerticalTabRail()
         }
         .sheet(isPresented: $store.showTomorrowPreview, onDismiss: {

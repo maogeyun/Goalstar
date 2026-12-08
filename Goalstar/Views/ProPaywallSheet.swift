@@ -17,42 +17,33 @@ struct ProPaywallSheet: View {
 
     var body: some View {
         NavigationStack {
-            DuoReader { metrics in
-                // Width>height even if the sheet leaked compact: pin CTA in-bounds
-                // so a medium detent cannot clip safeAreaInset.
-                let pinActionsToBottom = metrics.size.width > metrics.size.height
-                VStack(spacing: 0) {
-                    ScrollView(showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                            headerCard
-                            benefitsCard
-                            pricingCard
-                            if !pinActionsToBottom {
-                                actionsCard(metrics)
-                            }
-                            if let statusMessage {
-                                Text(statusMessage)
-                                    .font(GSFont.semibold(GSFont.sm))
-                                    .foregroundStyle(GSColor.textSecondary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            footerNote
+            // Footer is a sibling of the scroll view, not inside DuoReader.
+            // Page-sized sheets report portrait geo (height>width) even on inner
+            // landscape, so a width>height / isInnerLandscape gate hid the CTA.
+            VStack(spacing: 0) {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        headerCard
+                        benefitsCard
+                        pricingCard
+                        if let statusMessage {
+                            Text(statusMessage)
+                                .font(GSFont.semibold(GSFont.sm))
+                                .foregroundStyle(GSColor.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .duoPagePadding(metrics)
-                        .padding(.top, 8)
-                        .padding(.bottom, pinActionsToBottom ? 16 : 32)
-                        .duoPaywallForm(metrics)
+                        footerNote
                     }
-                    if pinActionsToBottom {
-                        actionsCard(metrics)
-                            .padding(.horizontal, metrics.margin)
-                            .padding(.top, 8)
-                            .padding(.bottom, 8)
-                            .duoPaywallForm(metrics)
-                            .background(PageBackground())
-                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
+                    .frame(maxWidth: DuoLayoutMetrics.paywallMaxWidth)
+                    .frame(maxWidth: .infinity)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                actionsBar
             }
             .background(PageBackground())
             .navigationTitle(L10n.s("Goalstar Pro"))
@@ -70,6 +61,8 @@ struct ProPaywallSheet: View {
                     .duoSheetPresentation()
             }
         }
+        .presentationDetents([.large])
+        .presentationCompactAdaptation(.none)
     }
 
     private var headerCard: some View {
@@ -194,7 +187,7 @@ struct ProPaywallSheet: View {
         return L10n.s("暂时无法购买")
     }
 
-    private func actionsCard(_ metrics: DuoLayoutMetrics) -> some View {
+    private var actionsBar: some View {
         VStack(spacing: 10) {
             PrimaryButton(title: purchaseTitle, filled: !store.isPro) {
                 if store.isPro {
@@ -216,7 +209,12 @@ struct ProPaywallSheet: View {
         }
         .frame(maxWidth: .infinity)
         .gsCard(radius: GSRadius.panel, padding: 16)
-        .duoTrailingCommit(metrics)
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .frame(maxWidth: DuoLayoutMetrics.paywallMaxWidth)
+        .frame(maxWidth: .infinity)
+        .background(PageBackground())
     }
 
     private var footerNote: some View {
