@@ -3,6 +3,7 @@ import SwiftUI
 /// Editable confirm card inside CreateSheet. Nothing is written until Save.
 /// The list scrolls above a sticky footer (再生成 / 保存 / 改用手动).
 struct ConfirmDraftView: View {
+    @Environment(\.duoLayout) private var metrics
     @Binding var draft: GoalDraftDTO
     var isRegenerating: Bool
     var remainingRegen: Int?
@@ -234,6 +235,7 @@ struct ConfirmDraftView: View {
             )
             .disabled(trimmedName.isEmpty || isRegenerating)
             .opacity(trimmedName.isEmpty ? 0.45 : 1)
+            .duoTrailingCommit(metrics)
 
             Button(action: onManual) {
                 Text(L10n.s("改用手动填写（只建目标壳，不写阶段/任务）"))

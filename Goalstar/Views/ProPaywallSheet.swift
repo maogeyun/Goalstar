@@ -17,24 +17,33 @@ struct ProPaywallSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    headerCard
-                    benefitsCard
-                    pricingCard
-                    actionsCard
-                    if let statusMessage {
-                        Text(statusMessage)
-                            .font(GSFont.semibold(GSFont.sm))
-                            .foregroundStyle(GSColor.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+            // Footer is a sibling of the scroll view, not inside DuoReader.
+            // Page-sized sheets report portrait geo (height>width) even on inner
+            // landscape, so a width>height / isInnerLandscape gate hid the CTA.
+            VStack(spacing: 0) {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        headerCard
+                        benefitsCard
+                        pricingCard
+                        if let statusMessage {
+                            Text(statusMessage)
+                                .font(GSFont.semibold(GSFont.sm))
+                                .foregroundStyle(GSColor.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        footerNote
                     }
-                    footerNote
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
+                    .frame(maxWidth: DuoLayoutMetrics.paywallMaxWidth)
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
-                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                actionsBar
             }
             .background(PageBackground())
             .navigationTitle(L10n.s("Goalstar Pro"))
@@ -49,8 +58,11 @@ struct ProPaywallSheet: View {
             }
             .sheet(isPresented: $showPrivacy) {
                 ProfilePrivacySheet()
+                    .duoSheetPresentation()
             }
         }
+        .presentationDetents([.large])
+        .presentationCompactAdaptation(.none)
     }
 
     private var headerCard: some View {
@@ -169,22 +181,15 @@ struct ProPaywallSheet: View {
         if store.isProPurchaseInFlight {
             return L10n.s("购买中…")
         }
-        if store.isProProductLoading {
-            return L10n.s("正在获取价格…")
-        }
         if let price = store.proProductPrice {
             return L10n.f("购买终身 Pro · %@", price)
         }
         return L10n.s("暂时无法购买")
     }
 
-    private var canPurchase: Bool {
-        !store.isPro && !store.isProPurchaseInFlight && store.proProductPrice != nil
-    }
-
-    private var actionsCard: some View {
+    private var actionsBar: some View {
         VStack(spacing: 10) {
-            PrimaryButton(title: purchaseTitle, filled: store.isPro ? false : canPurchase) {
+            PrimaryButton(title: purchaseTitle, filled: !store.isPro) {
                 if store.isPro {
                     dismiss()
                     return
@@ -196,7 +201,6 @@ struct ProPaywallSheet: View {
                 Task { await purchase() }
             }
             .disabled(store.isProPurchaseInFlight)
-            .opacity(store.isPro || canPurchase || store.isProPurchaseInFlight || store.proProductPrice == nil ? 1 : 0.55)
 
             OutlineActionButton(title: store.isProPurchaseInFlight ? L10n.s("处理中…") : L10n.s("恢复购买")) {
                 Task { await restore() }
@@ -205,6 +209,12 @@ struct ProPaywallSheet: View {
         }
         .frame(maxWidth: .infinity)
         .gsCard(radius: GSRadius.panel, padding: 16)
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .frame(maxWidth: DuoLayoutMetrics.paywallMaxWidth)
+        .frame(maxWidth: .infinity)
+        .background(PageBackground())
     }
 
     private var footerNote: some View {

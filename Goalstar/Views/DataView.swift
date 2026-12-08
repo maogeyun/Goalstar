@@ -62,46 +62,46 @@ struct DataView: View {
     var body: some View {
         ZStack {
             PageBackground()
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    if isRefreshing {
-                        DataPageSkeleton()
-                    } else {
-                        GreetingBar(
-                            title: L10n.s("数据洞察"),
-                            subtitle: L10n.s("用数据看见坚持的力量"),
-                            reverse: true
-                        )
-
-                        periodPicker
-                        if isEmptyPeriod {
-                            EmptyStateCard(
-                                icon: .barChart,
-                                title: L10n.s("这个周期还没有数据"),
-                                message: L10n.s("去今日完成第一件事，数据会在这里生长。"),
-                                actionTitle: L10n.s("去今日"),
-                                action: {
-                                    store.selectedTab = .today
-                                }
-                            )
+            DuoReader { metrics in
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                        if isRefreshing {
+                            DataPageSkeleton()
                         } else {
-                            metricsGrid
-                            reviewCard
-                            if let hour = peakHour {
-                                peakHourCard(hour)
+                            dataHeader(metrics)
+                            if isEmptyPeriod {
+                                DuoLandscapeEmpty(metrics: metrics) {
+                                    EmptyStateCard(
+                                        icon: .barChart,
+                                        title: L10n.s("这个周期还没有数据"),
+                                        message: L10n.s("去今日完成第一件事，数据会在这里生长。"),
+                                        actionTitle: L10n.s("去今日"),
+                                        action: {
+                                            store.selectedTab = .today
+                                        }
+                                    )
+                                }
+                            } else if metrics.isInnerLandscape {
+                                dataLandscapeBody
+                            } else {
+                                metricsGrid
+                                reviewCard
+                                if let hour = peakHour {
+                                    peakHourCard(hour)
+                                }
+                                trendCard
                             }
-                            trendCard
-                        }
-                        if !isEmptyPeriod {
-                            rankingSection
+                            if !isEmptyPeriod {
+                                rankingSection
+                            }
                         }
                     }
+                    .duoPagePadding(metrics)
+                    .padding(.top, 8)
                 }
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
-            }
-            .skeletonRefreshable(isRefreshing: $isRefreshing) {
-                await store.refreshDataPage(context: context, goals: goals, tasks: tasks)
+                .skeletonRefreshable(isRefreshing: $isRefreshing) {
+                    await store.refreshDataPage(context: context, goals: goals, tasks: tasks)
+                }
             }
         }
         .onChange(of: store.showGoalDetail) { _, show in
@@ -128,6 +128,7 @@ struct DataView: View {
                     sessions: sessions
                 )
                 .environmentObject(store)
+                .duoSheetPresentation(compactDetents: [.large])
             }
         }
         .onChange(of: detailGoalID) { _, id in
@@ -135,6 +136,45 @@ struct DataView: View {
                 detailGoalID = nil
             }
         }
+    }
+
+    @ViewBuilder
+    private func dataHeader(_ metrics: DuoLayoutMetrics) -> some View {
+        if metrics.isInnerLandscape {
+            HStack(alignment: .top) {
+                GreetingBar(
+                    title: L10n.s("数据洞察"),
+                    subtitle: L10n.s("用数据看见坚持的力量"),
+                    reverse: true
+                )
+                periodPicker
+                    .frame(maxWidth: 280)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                GreetingBar(
+                    title: L10n.s("数据洞察"),
+                    subtitle: L10n.s("用数据看见坚持的力量"),
+                    reverse: true
+                )
+                periodPicker
+            }
+        }
+    }
+
+    private var dataLandscapeBody: some View {
+        DuoSplit(leadingFraction: 0.42, leading: {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                metricsGrid
+                reviewCard
+                if let hour = peakHour {
+                    peakHourCard(hour)
+                }
+            }
+        }, trailing: {
+            trendCard
+                .aspectRatio(1.35, contentMode: .fit)
+        })
     }
 
     private var periodPicker: some View {

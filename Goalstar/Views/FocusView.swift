@@ -59,33 +59,14 @@ struct FocusView: View {
     var body: some View {
         ZStack {
             PageBackground()
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: GSSpacing.lg) {
-                    GreetingBar(
-                        title: L10n.s("专注时刻"),
-                        subtitle: L10n.s("保持节奏，完成今日投入"),
-                        reverse: true
-                    )
-
-                    if goals.isEmpty {
-                        emptyGoalsHint
+            DuoReader { metrics in
+                Group {
+                    if metrics.isInnerLandscape {
+                        focusLandscape(metrics)
+                    } else {
+                        focusPortrait(metrics)
                     }
-
-                    if liveActivityDenied || notificationsDenied {
-                        permissionBanner
-                    }
-
-                    timerCard
-                    modesSection
-                    if store.focusMode == .custom {
-                        customDurationSection
-                    }
-                    goalSelector
-                    summaryRow
-                    recentRecords
                 }
-                .padding(.horizontal, GSSpacing.page)
-                .padding(.top, 8)
             }
         }
         .onAppear {
@@ -126,6 +107,68 @@ struct FocusView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .gsCard(radius: GSRadius.card, padding: 14)
+    }
+
+    private func focusPortrait(_ metrics: DuoLayoutMetrics) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                GreetingBar(
+                    title: L10n.s("专注时刻"),
+                    subtitle: L10n.s("保持节奏，完成今日投入"),
+                    reverse: true
+                )
+
+                if goals.isEmpty {
+                    emptyGoalsHint
+                }
+
+                if liveActivityDenied || notificationsDenied {
+                    permissionBanner
+                }
+
+                timerCard
+                modesSection
+                if store.focusMode == .custom {
+                    customDurationSection
+                }
+                goalSelector
+                summaryRow
+                recentRecords
+            }
+            .duoPagePadding(metrics)
+            .padding(.top, 8)
+        }
+    }
+
+    private func focusLandscape(_ metrics: DuoLayoutMetrics) -> some View {
+        VStack(alignment: .leading, spacing: GSSpacing.lg) {
+            GreetingBar(
+                title: L10n.s("专注时刻"),
+                subtitle: L10n.s("保持节奏，完成今日投入"),
+                reverse: true
+            )
+            if goals.isEmpty {
+                emptyGoalsHint
+            }
+            if liveActivityDenied || notificationsDenied {
+                permissionBanner
+            }
+            DuoSplit(leadingFraction: 0.48, alignment: .top, leading: {
+                timerCard
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }, trailing: {
+                VStack(alignment: .leading, spacing: GSSpacing.lg) {
+                    modesSection
+                    if store.focusMode == .custom {
+                        customDurationSection
+                    }
+                    goalSelector
+                }
+            })
+        }
+        .duoPagePadding(metrics)
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var canFinishFocus: Bool {
@@ -233,6 +276,7 @@ struct FocusView: View {
                 .buttonStyle(.plain)
                 .disabled(!canAbandonFocus)
             }
+            .duoTrailingCommit()
         }
         .frame(maxWidth: .infinity)
         .gsCard(radius: GSRadius.panel, padding: 20)
@@ -290,6 +334,7 @@ struct FocusView: View {
             .font(GSFont.semibold(GSFont.lg))
             .foregroundStyle(GSColor.textPrimary)
             .gsCard(radius: GSRadius.panel, padding: 16)
+            .duoTrailingCommit()
         }
     }
 
