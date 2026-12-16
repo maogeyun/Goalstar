@@ -22,7 +22,7 @@ Bundle ID：`com.goalstar.native`（Widget：`com.goalstar.native.widgets`）
 
 ## 上线发布
 
-详见 [RELEASE.md](./RELEASE.md)。当前营销版本 **1.1**（草稿：一句话创建目标、本机生成、中/英/日）。1.0 上架清单仍在该文件中。
+详见 [RELEASE.md](./RELEASE.md)。当前营销版本 **2.1**（草稿：一句话创建目标、本机生成、中/英/日）。1.0 上架清单仍在该文件中。
 
 ## 结构
 

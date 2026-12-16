@@ -34,7 +34,8 @@ test -d "$APP" || { echo "Missing app in archive"; exit 1; }
 test -f "$APP/PrivacyInfo.xcprivacy" || { echo "Missing PrivacyInfo.xcprivacy in archive"; exit 1; }
 test -d "$APP/PlugIns/GoalstarWidgets.appex" || { echo "Missing GoalstarWidgets.appex"; exit 1; }
 /usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$APP/Info.plist" | grep -q false
-/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -q '2.0'
+/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -qx '2.1'
+/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/PlugIns/GoalstarWidgets.appex/Info.plist" | grep -qx '2.1'
 /usr/libexec/PlistBuddy -c 'Print :NSSupportsLiveActivities' "$APP/Info.plist" | grep -q true
 
 echo "OK: release verification passed"
