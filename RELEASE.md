@@ -1,8 +1,8 @@
 # Goalstar 上线发布清单
 
-## 1.1 草稿（未提审，不要打 tag）
+## 2.1 待提审（不要打 tag）
 
-- 营销版本 `1.1`，构建号 `3`
+- 营销版本 `2.1`（高于已过审的 2.0），构建号 `3`
 - 本机一句话草稿 + 确认卡（底栏钉住：再生成 / 保存 / 改用手动）；任务时长行高 36，Stepper 约 122×28
 - 情境芯片可空、可多选，只加强本机提示词，不改类型预设。不上架 SegmentHint
 - 本机模型不可用时露出手动表单；再生成用尽是确认卡上的轻墙，不挡保存和手动
@@ -49,7 +49,7 @@ xcodebuild -project Goalstar.xcodeproj -scheme Goalstar \
 - App Group: `group.com.goalstar.native`
 - 存储：本机 SwiftData（无 CloudKit / iCloud 同步）
 - 最低系统: iOS 17.0
-- 版本: MARKETING_VERSION **1.0** (CURRENT_PROJECT_VERSION 2)
+- 版本: MARKETING_VERSION **2.1** (CURRENT_PROJECT_VERSION 3)
 - IAP: `com.goalstar.native.pro.lifetime`（Non-Consumable，本地测试见 `Goalstar/Configuration.storekit`）
 
 ## Developer Portal 必做
@@ -66,7 +66,7 @@ xcodebuild -project Goalstar.xcodeproj -scheme Goalstar \
 3. **元数据**
    - 名称：Goalstar
    - 副标题：把每一天画进自己的星图
-   - 版本：1.0
+   - 版本：2.1
    - 分类：效率 / 生活方式
 4. **隐私政策 URL**：托管 `docs/privacy-policy.html`
 5. **App 隐私问卷**：仅本机存储（不要勾选 iCloud 用户内容）；不追踪；本地通知；内购由 Apple 处理
